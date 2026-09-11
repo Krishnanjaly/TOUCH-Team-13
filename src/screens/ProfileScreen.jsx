@@ -1,0 +1,147 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { User, Globe, Binary, GraduationCap, Check, Save } from 'lucide-react';
+import { SUPPORTED_LANGUAGES } from '../services/LanguageService';
+
+const ProfileScreen = () => {
+  const { userProfile, updateUserProfile } = useApp();
+
+  const [formData, setFormData] = useState({ ...userProfile });
+  const [saved, setSaved] = useState(false);
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    updateUserProfile(formData);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
+      {/* Title */}
+      <div className="space-y-1">
+        <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
+          <User className="w-6 h-6 text-cyan-400" />
+          <span>User Profile & Settings</span>
+        </h2>
+        <p className="text-xs text-slate-400">
+          Manage user name, preferred languages, Braille system, and learning level.
+        </p>
+      </div>
+
+      <form onSubmit={handleSave} className="bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-xl space-y-5">
+        {/* Name */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Full Name
+          </label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={e => setFormData({ ...formData, name: e.target.value })}
+            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm font-semibold focus:outline-none focus:border-cyan-400"
+          />
+        </div>
+
+        {/* Input Speech Language */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Preferred Input Speech Language
+          </label>
+          <select
+            value={formData.preferredInputLang}
+            onChange={e => setFormData({ ...formData, preferredInputLang: e.target.value })}
+            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm font-semibold focus:outline-none"
+          >
+            <option value="auto">✨ Auto Detect (EN / HI / ML)</option>
+            {SUPPORTED_LANGUAGES.map(l => (
+              <option key={l.code} value={l.code}>{l.flag} {l.name} ({l.nativeName})</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Output Braille Language */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Preferred Output Braille Language
+          </label>
+          <select
+            value={formData.preferredOutputLang}
+            onChange={e => setFormData({ ...formData, preferredOutputLang: e.target.value })}
+            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm font-semibold focus:outline-none"
+          >
+            {SUPPORTED_LANGUAGES.map(l => (
+              <option key={l.code} value={l.code}>{l.flag} {l.name} ({l.nativeName})</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Braille System */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Braille Code System
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { id: 'bharati', label: 'Bharati Braille (HI / ML)' },
+              { id: 'english', label: 'English Braille' }
+            ].map(sys => (
+              <button
+                key={sys.id}
+                type="button"
+                onClick={() => setFormData({ ...formData, brailleSystem: sys.id })}
+                className={`py-3 px-4 rounded-xl border text-xs font-bold cursor-pointer ${
+                  formData.brailleSystem === sys.id 
+                    ? 'bg-cyan-500 text-slate-950 border-cyan-400' 
+                    : 'bg-slate-950 border-slate-800 text-slate-400'
+                }`}
+              >
+                {sys.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Learning Level */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Learning Level
+          </label>
+          <div className="grid grid-cols-3 gap-2">
+            {['Beginner', 'Intermediate', 'Advanced'].map(lvl => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setFormData({ ...formData, learningLevel: lvl })}
+                className={`py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${
+                  formData.learningLevel === lvl
+                    ? 'bg-purple-500 text-white border-purple-400'
+                    : 'bg-slate-950 border-slate-800 text-slate-400'
+                }`}
+              >
+                {lvl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-base shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Save className="w-5 h-5" />
+          <span>Save Profile Changes</span>
+        </button>
+
+        {saved && (
+          <div className="p-3.5 rounded-xl bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-semibold text-center flex items-center justify-center gap-2">
+            <Check className="w-4 h-4" />
+            <span>Profile settings updated!</span>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+};
+
+export default ProfileScreen;

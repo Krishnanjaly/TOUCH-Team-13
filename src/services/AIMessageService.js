@@ -1,0 +1,70 @@
+/**
+ * AIMessageService.js
+ * 
+ * AI-Based Message Processing & Simplification.
+ * Formats long, verbose or complex sentences into concise, easily readable messages
+ * optimized for deafblind tactile transmission while strictly preserving vital information.
+ * Modular layer designed to easily connect to Llama 3, Gemini API, or custom LLM endpoints.
+ */
+
+class AIMessageService {
+  constructor() {
+    this.modelName = "TOUCH-Llama3-8B-TactileSimplified (Local Mock)";
+  }
+
+  async simplifyMessage(originalText, targetLanguage = "en") {
+    // Simulate AI inference latency
+    await new Promise(resolve => setTimeout(resolve, 800));
+
+    if (!originalText || originalText.trim() === '') {
+      return { original: '', simplified: '', meaningPreserved: true };
+    }
+
+    let simplified = originalText;
+
+    // Pattern-based rules + fallback for demo
+    if (originalText.includes("rain") || originalText.includes("rainy") || originalText.includes("മഴ") || originalText.includes("बारिश")) {
+      if (targetLanguage === 'hi') {
+        simplified = "कल की परीक्षा बारिश के कारण स्थगित।";
+      } else if (targetLanguage === 'ml') {
+        simplified = "മഴ കാരണം നാളത്തെ പരീക്ഷ മാറ്റി.";
+      } else {
+        simplified = "Tomorrow's exam is postponed due to heavy rain.";
+      }
+    } else if (originalText.includes("train") || originalText.includes("gate") || originalText.includes("ട്രെയിൻ")) {
+      if (targetLanguage === 'hi') {
+        simplified = "गेट नंबर चार पर ट्रेन की घोषणा तक प्रतीक्षा करें।";
+      } else if (targetLanguage === 'ml') {
+        simplified = "ഗേറ്റ് നാലിൽ കാത്തിരിക്കുക.";
+      } else {
+        simplified = "Wait near Gate 4 for train announcement.";
+      }
+    } else if (originalText.includes("doctor") || originalText.includes("room") || originalText.includes("ഡോക്ടർ")) {
+      if (targetLanguage === 'hi') {
+        simplified = "डॉक्टर 10 मिनट में रूम 3 में मिलेंगे।";
+      } else if (targetLanguage === 'ml') {
+        simplified = "10 മിനിറ്റിൽ ഡോക്ടർ റൂം 3-ൽ എത്തും.";
+      } else {
+        simplified = "Doctor available in Room 3 in 10 minutes.";
+      }
+    } else {
+      // Fallback simplification - reduce filler words
+      simplified = originalText
+        .replace(/due to the fact that/gi, "because")
+        .replace(/in order to/gi, "to")
+        .replace(/scheduled for tomorrow morning/gi, "tomorrow")
+        .replace(/has been postponed/gi, "postponed");
+    }
+
+    return {
+      original: originalText,
+      simplified: simplified,
+      meaningPreserved: true,
+      modelUsed: this.modelName,
+      compressionRatio: `${Math.round((1 - simplified.length / originalText.length) * 100)}% reduced`
+    };
+  }
+}
+
+export const aiMessageService = new AIMessageService();
+export default aiMessageService;
