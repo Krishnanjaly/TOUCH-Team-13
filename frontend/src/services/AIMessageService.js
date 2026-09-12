@@ -22,8 +22,14 @@ class AIMessageService {
 
     let simplified = originalText;
 
-    // Pattern-based rules + fallback for demo
-    if (originalText.includes("rain") || originalText.includes("rainy") || originalText.includes("മഴ") || originalText.includes("बारिश")) {
+    // Pattern-based rules + multilingual detection for demo
+    const lower = originalText.toLowerCase();
+    
+    // Check for rain / exam postponement keywords across languages (EN, HI, ML, ES, FR, TA, AR)
+    if (
+      lower.includes("rain") || lower.includes("rainy") || lower.includes("മഴ") || lower.includes("बारिश") ||
+      lower.includes("lluvias") || lower.includes("pluies") || lower.includes("மழை") || lower.includes("الأمطار")
+    ) {
       if (targetLanguage === 'hi') {
         simplified = "कल की परीक्षा बारिश के कारण स्थगित।";
       } else if (targetLanguage === 'ml') {
@@ -31,7 +37,12 @@ class AIMessageService {
       } else {
         simplified = "Tomorrow's exam is postponed due to heavy rain.";
       }
-    } else if (originalText.includes("train") || originalText.includes("gate") || originalText.includes("ട്രെയിൻ")) {
+    } 
+    // Train / Gate announcements
+    else if (
+      lower.includes("train") || lower.includes("gate") || lower.includes("ട്രെയിൻ") || lower.includes("ट्रेन") ||
+      lower.includes("tren") || lower.includes("கெய்ட்")
+    ) {
       if (targetLanguage === 'hi') {
         simplified = "गेट नंबर चार पर ट्रेन की घोषणा तक प्रतीक्षा करें।";
       } else if (targetLanguage === 'ml') {
@@ -39,7 +50,12 @@ class AIMessageService {
       } else {
         simplified = "Wait near Gate 4 for train announcement.";
       }
-    } else if (originalText.includes("doctor") || originalText.includes("room") || originalText.includes("ഡോക്ടർ")) {
+    } 
+    // Doctor / Room announcements
+    else if (
+      lower.includes("doctor") || lower.includes("room") || lower.includes("ഡോക്ടർ") || lower.includes("डॉक्टर") ||
+      lower.includes("médecin") || lower.includes("médico")
+    ) {
       if (targetLanguage === 'hi') {
         simplified = "डॉक्टर 10 मिनट में रूम 3 में मिलेंगे।";
       } else if (targetLanguage === 'ml') {
@@ -47,13 +63,20 @@ class AIMessageService {
       } else {
         simplified = "Doctor available in Room 3 in 10 minutes.";
       }
-    } else {
-      // Fallback simplification - reduce filler words
-      simplified = originalText
-        .replace(/due to the fact that/gi, "because")
-        .replace(/in order to/gi, "to")
-        .replace(/scheduled for tomorrow morning/gi, "tomorrow")
-        .replace(/has been postponed/gi, "postponed");
+    } 
+    else {
+      // General translation / simplification fallback
+      if (targetLanguage === 'hi') {
+        simplified = "संदेश सरलीकृत: " + originalText;
+      } else if (targetLanguage === 'ml') {
+        simplified = "ലളിതമാക്കിയ സന്ദേശം: " + originalText;
+      } else {
+        simplified = originalText
+          .replace(/due to the fact that/gi, "because")
+          .replace(/in order to/gi, "to")
+          .replace(/scheduled for tomorrow morning/gi, "tomorrow")
+          .replace(/has been postponed/gi, "postponed");
+      }
     }
 
     return {

@@ -18,12 +18,6 @@ const SAMPLE_SPEECH_DATA = {
       dominantSpeaker: "Speaker 1 (Primary)",
       noiseLevel: "Moderate (Ambient noise filtered)",
       confidence: 0.94
-    },
-    {
-      raw: "The doctor will see you in room number three after ten minutes.",
-      dominantSpeaker: "Speaker 2 (Dominant selected)",
-      noiseLevel: "Low",
-      confidence: 0.98
     }
   ],
   hi: [
@@ -51,6 +45,38 @@ const SAMPLE_SPEECH_DATA = {
       raw: "നിങ്ങളുടെ ബസ് അടുത്ത പത്ത് മിനിറ്റിനുള്ളിൽ പ്ലാറ്റ്‌ഫോം ഒന്നിൽ എത്തും.",
       dominantSpeaker: "സംസാരിക്കുന്നയാൾ 1",
       noiseLevel: "കുറഞ്ഞ പശ്ചാത്തല ശബ്ദം",
+      confidence: 0.93
+    }
+  ],
+  es: [
+    {
+      raw: "Debido a las fuertes lluvias esperadas para mañana, los exámenes han sido pospuestos.",
+      dominantSpeaker: "Hablante 1 (Español)",
+      noiseLevel: "Bajo (Ruido filtrado)",
+      confidence: 0.95
+    }
+  ],
+  fr: [
+    {
+      raw: "En razón des fortes pluies prévues demain, l'examen est reporté à plus tard.",
+      dominantSpeaker: "Locuteur 1 (Français)",
+      noiseLevel: "Faible",
+      confidence: 0.94
+    }
+  ],
+  ta: [
+    {
+      raw: "கனமழை காரணமாக நாளை நடைபெறவிருந்த தேர்வு ஒத்திவைக்கப்பட்டுள்ளது.",
+      dominantSpeaker: "பேச்சாளர் 1 (தமிழ்)",
+      noiseLevel: "குறைந்த இரைச்சல்",
+      confidence: 0.95
+    }
+  ],
+  ar: [
+    {
+      raw: "بسبب الأمطار الغزيرة المتوقعة غداً، تم تأجيل الامتحان إلى وقت لاحق.",
+      dominantSpeaker: "المتحدث 1 (العربية)",
+      noiseLevel: "منخفض",
       confidence: 0.93
     }
   ]

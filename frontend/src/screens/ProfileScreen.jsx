@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { User, Globe, Binary, GraduationCap, Check, Save } from 'lucide-react';
-import { SUPPORTED_LANGUAGES } from '../services/LanguageService';
+import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 
 const ProfileScreen = () => {
   const { userProfile, updateUserProfile } = useApp();
@@ -25,7 +25,7 @@ const ProfileScreen = () => {
           <span>User Profile & Settings</span>
         </h2>
         <p className="text-xs text-slate-400">
-          Manage user name, preferred languages, Braille system, and learning level.
+          Manage user name, preferred input/output languages, Braille system, and learning level.
         </p>
       </div>
 
@@ -45,32 +45,37 @@ const ProfileScreen = () => {
 
         {/* Input Speech Language */}
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Preferred Input Speech Language
-          </label>
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Input Speech / Text Language
+            </label>
+            <span className="text-[10px] text-cyan-400 font-mono">Any Language Allowed</span>
+          </div>
           <select
             value={formData.preferredInputLang}
             onChange={e => setFormData({ ...formData, preferredInputLang: e.target.value })}
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm font-semibold focus:outline-none"
           >
-            <option value="auto">✨ Auto Detect (EN / HI / ML)</option>
-            {SUPPORTED_LANGUAGES.map(l => (
-              <option key={l.code} value={l.code}>{l.flag} {l.name} ({l.nativeName})</option>
+            {INPUT_OPTIONS.map(l => (
+              <option key={l.code} value={l.code}>{l.flag} {l.name} {l.code !== 'auto' ? `(${l.nativeName})` : ''}</option>
             ))}
           </select>
         </div>
 
         {/* Output Braille Language */}
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Preferred Output Braille Language
-          </label>
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Output Braille Language
+            </label>
+            <span className="text-[10px] text-amber-400 font-mono">Malayalam, Hindi or English only</span>
+          </div>
           <select
             value={formData.preferredOutputLang}
             onChange={e => setFormData({ ...formData, preferredOutputLang: e.target.value })}
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm font-semibold focus:outline-none"
           >
-            {SUPPORTED_LANGUAGES.map(l => (
+            {SUPPORTED_OUTPUT_LANGUAGES.map(l => (
               <option key={l.code} value={l.code}>{l.flag} {l.name} ({l.nativeName})</option>
             ))}
           </select>

@@ -15,13 +15,13 @@ import {
   ChevronRight,
   Wifi
 } from 'lucide-react';
-import { SUPPORTED_LANGUAGES } from '../services/LanguageService';
+import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 
 const HomeScreen = () => {
   const { userProfile, deviceState, learningStats, navigateTo } = useApp();
 
-  const activeInputLangObj = SUPPORTED_LANGUAGES.find(l => l.code === userProfile.preferredInputLang) || { name: 'Auto Detect', flag: '✨' };
-  const activeOutputLangObj = SUPPORTED_LANGUAGES.find(l => l.code === userProfile.preferredOutputLang) || { name: 'Malayalam', flag: '🌴' };
+  const activeInputLangObj = INPUT_OPTIONS.find(l => l.code === userProfile.preferredInputLang) || { name: 'Any Language (Auto Detect)', flag: '✨' };
+  const activeOutputLangObj = SUPPORTED_OUTPUT_LANGUAGES.find(l => l.code === userProfile.preferredOutputLang) || { name: 'Malayalam', flag: '🌴' };
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
