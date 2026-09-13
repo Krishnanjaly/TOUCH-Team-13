@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { User, Globe, Binary, GraduationCap, Check, Save } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { User, Globe, Binary, GraduationCap, Check, Save, LogOut, Sparkles } from 'lucide-react';
 import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 
 const ProfileScreen = () => {
-  const { userProfile, updateUserProfile } = useApp();
+  const { userProfile, updateUserProfile, navigateTo } = useApp();
+  const { logout, user } = useAuth();
 
   const [formData, setFormData] = useState({ ...userProfile });
   const [saved, setSaved] = useState(false);
@@ -14,6 +16,13 @@ const ProfileScreen = () => {
     updateUserProfile(formData);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
+  };
+
+  const handleLogout = async () => {
+    if (logout) {
+      await logout();
+    }
+    navigateTo('landing');
   };
 
   return (
@@ -145,6 +154,25 @@ const ProfileScreen = () => {
           </div>
         )}
       </form>
+
+      {/* Additional Account Actions */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button
+          onClick={() => navigateTo('onboarding')}
+          className="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-500/50 text-slate-300 hover:text-cyan-300 font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4 text-cyan-400" />
+          <span>Replay Onboarding Tutorial</span>
+        </button>
+
+        <button
+          onClick={handleLogout}
+          className="p-4 rounded-2xl bg-rose-950/40 border border-rose-900/60 hover:bg-rose-900/60 text-rose-300 font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Sign Out / Return to Landing Page</span>
+        </button>
+      </div>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { Radio, Globe, Sparkles, GraduationCap, ChevronRight, Check } from 'lucide-react';
 
 const SLIDES = [
@@ -43,6 +44,7 @@ const SLIDES = [
 
 const OnboardingScreen = () => {
   const { navigateTo } = useApp();
+  const { user } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const slide = SLIDES[currentSlide];
@@ -50,12 +52,29 @@ const OnboardingScreen = () => {
 
   const isLast = currentSlide === SLIDES.length - 1;
 
+  const markTutorialCompleted = () => {
+    try {
+      localStorage.setItem('touch_onboarded', 'true');
+      if (user?.uid) {
+        localStorage.setItem(`touch_onboarded_${user.uid}`, 'true');
+      }
+    } catch (e) {
+      console.warn('Could not set onboarding status', e);
+    }
+  };
+
   const handleNext = () => {
     if (isLast) {
+      markTutorialCompleted();
       navigateTo('user_setup');
     } else {
       setCurrentSlide(prev => prev + 1);
     }
+  };
+
+  const handleSkip = () => {
+    markTutorialCompleted();
+    navigateTo('user_setup');
   };
 
   return (
@@ -73,7 +92,7 @@ const OnboardingScreen = () => {
           ))}
         </div>
         <button
-          onClick={() => navigateTo('user_setup')}
+          onClick={handleSkip}
           className="text-xs font-semibold text-slate-400 hover:text-white px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer"
         >
           Skip

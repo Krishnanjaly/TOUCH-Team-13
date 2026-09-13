@@ -1,8 +1,11 @@
 import React from 'react';
-import { HelpCircle, CheckCircle2, Radio, BookOpen, Wifi } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { HelpCircle, CheckCircle2, Radio, BookOpen, Wifi, Sparkles } from 'lucide-react';
 import { FINGER_MAPPING } from '../services/FingerBrailleService';
 
 const HelpScreen = () => {
+  const { navigateTo } = useApp();
+
   const STEPS = [
     "Wear the TOUCH glove on the user's hand.",
     "Turn on the TOUCH glove power switch.",
@@ -22,14 +25,23 @@ const HelpScreen = () => {
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
       {/* Title */}
-      <div className="space-y-1">
-        <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
-          <HelpCircle className="w-6 h-6 text-cyan-400" />
-          <span>How To Use TOUCH – System User Guide</span>
-        </h2>
-        <p className="text-xs text-slate-400">
-          Step-by-step operational instructions for deafblind users, caregivers, and trainers.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
+            <HelpCircle className="w-6 h-6 text-cyan-400" />
+            <span>How To Use TOUCH – System User Guide</span>
+          </h2>
+          <p className="text-xs text-slate-400">
+            Step-by-step operational instructions for deafblind users, caregivers, and trainers.
+          </p>
+        </div>
+        <button
+          onClick={() => navigateTo('onboarding')}
+          className="px-4 py-2.5 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 hover:text-white hover:bg-cyan-900/80 text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shrink-0"
+        >
+          <Sparkles className="w-4 h-4 text-cyan-400" />
+          <span>Replay Tutorial</span>
+        </button>
       </div>
 
       {/* 13-Step Workflow Section */}

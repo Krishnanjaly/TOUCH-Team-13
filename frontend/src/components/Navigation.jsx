@@ -46,7 +46,7 @@ const NAVIGATION_ITEMS = [
   { id: 'splash', label: '20. Splash Screen', icon: Sparkles, category: 'Setup' }
 ];
 
-const Navigation = ({ isOpen, onClose }) => {
+const Navigation = ({ isOpen, onClose, showDock = true }) => {
   const { currentScreen, navigateTo } = useApp();
 
   const handleSelect = (id) => {
@@ -134,15 +134,16 @@ const Navigation = ({ isOpen, onClose }) => {
         </div>
       </aside>
 
-      {/* Persistent Bottom Bar for Quick Core Screen Switching */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 px-2 py-2 sm:hidden shadow-2xl">
+      {/* Floating App Dock Navigation Bar */}
+      {showDock && (
+      <nav className="fixed bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-md w-full glass-nav rounded-2xl sm:rounded-full border border-slate-800/80 p-1.5 shadow-2xl shadow-cyan-950/60">
         <div className="flex items-center justify-around">
           {[
             { id: 'home', label: 'Home', icon: Home },
             { id: 'communication', label: 'Comm', icon: Radio },
             { id: 'finger_braille_training', label: 'Training', icon: GraduationCap },
             { id: 'glove_connection', label: 'Glove', icon: Wifi },
-            { id: 'device_settings', label: 'Device', icon: Cpu }
+            { id: 'profile', label: 'Profile', icon: User }
           ].map(item => {
             const Icon = item.icon;
             const isActive = currentScreen === item.id;
@@ -150,17 +151,23 @@ const Navigation = ({ isOpen, onClose }) => {
               <button
                 key={item.id}
                 onClick={() => navigateTo(item.id)}
-                className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all cursor-pointer ${
-                  isActive ? 'text-cyan-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`relative flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl sm:rounded-full transition-all duration-300 cursor-pointer transform active:scale-95 ${
+                  isActive 
+                    ? 'text-cyan-400 font-bold bg-cyan-950/70 border border-cyan-500/30 shadow-lg shadow-cyan-500/20' 
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <Icon className={`w-5 h-5 transition-transform ${isActive ? 'scale-110 text-cyan-400' : ''}`} />
+                <span className="text-[10px] tracking-tight font-medium">{item.label}</span>
+                {isActive && (
+                  <span className="absolute -top-1 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-md shadow-cyan-400 animate-pulse" />
+                )}
               </button>
             );
           })}
         </div>
       </nav>
+      )}
     </>
   );
 };

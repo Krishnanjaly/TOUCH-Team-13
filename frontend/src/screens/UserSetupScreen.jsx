@@ -17,6 +17,11 @@ const UserSetupScreen = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     updateUserProfile(formData);
+    try {
+      localStorage.setItem('touch_onboarded', 'true');
+    } catch (err) {
+      console.warn('Failed to set onboarded flag', err);
+    }
     navigateTo('home');
   };
 
