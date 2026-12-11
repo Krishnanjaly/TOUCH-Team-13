@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fingerBrailleService from '../frontend/src/services/FingerBrailleService.js';
 import languageService from '../frontend/src/services/LanguageService.js';
+import {
+  OUTPUT_LANGUAGE_STORAGE_KEY,
+  getBrailleSystemForLanguage,
+  getInitialOutputLanguageState,
+  loadSavedOutputLanguage,
+  saveOutputLanguage,
+} from '../frontend/src/utils/outputLanguageStorage.js';
 
 test('LanguageService detects EN, HI, ML and restricts output languages', () => {
   assert.equal(languageService.detectLanguage('Heavy rain tomorrow'), 'en');
@@ -61,5 +68,37 @@ test('Configurable sensor-to-finger mapping supports hardware with fewer than 6 
 
   // Restore default 1:1 mapping
   fingerBrailleService.setSensorMapping([0, 1, 2, 3, 4, 5]);
+});
+
+test('Global output language preference persists and reloads via localStorage', () => {
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+
+  // Initial state when no preference exists yet
+  const emptyInit = getInitialOutputLanguageState(mockStorage);
+  assert.equal(emptyInit.hasSavedOutputLanguage, false);
+  assert.equal(loadSavedOutputLanguage(mockStorage), null);
+
+  // Save valid output languages and simulate startup reload
+  assert.equal(saveOutputLanguage('hi', mockStorage), 'hi');
+  assert.equal(store.get(OUTPUT_LANGUAGE_STORAGE_KEY), 'hi');
+  const reloadedHi = getInitialOutputLanguageState(mockStorage);
+  assert.equal(reloadedHi.hasSavedOutputLanguage, true);
+  assert.equal(reloadedHi.outputLanguage, 'hi');
+  assert.equal(getBrailleSystemForLanguage(reloadedHi.outputLanguage), 'bharati');
+
+  // Switching to English updates storage and Braille system
+  assert.equal(saveOutputLanguage('en', mockStorage), 'en');
+  const reloadedEn = getInitialOutputLanguageState(mockStorage);
+  assert.equal(reloadedEn.hasSavedOutputLanguage, true);
+  assert.equal(reloadedEn.outputLanguage, 'en');
+  assert.equal(getBrailleSystemForLanguage(reloadedEn.outputLanguage), 'english');
+
+  // Invalid language code should not overwrite stored preference
+  assert.equal(saveOutputLanguage('fr', mockStorage), null);
+  assert.equal(loadSavedOutputLanguage(mockStorage), 'en');
 });
 

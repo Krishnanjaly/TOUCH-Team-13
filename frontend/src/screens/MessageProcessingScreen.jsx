@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import aiMessageService from '../services/AIMessageService';
-import { SUPPORTED_OUTPUT_LANGUAGES } from '../services/LanguageService';
+import { getOutputLanguageMeta } from '../utils/outputLanguageStorage';
 import {
   Sparkles,
   CheckCircle2,
@@ -10,13 +10,13 @@ import {
   RefreshCw,
   Binary,
   AlertCircle,
+  Globe,
 } from 'lucide-react';
 
 const MessageProcessingScreen = () => {
-  const { screenParams, userProfile, demoMode, navigateTo } = useApp();
+  const { screenParams, outputLanguage, demoMode, navigateTo } = useApp();
 
   const [originalText, setOriginalText] = useState(screenParams.rawText || '');
-  const [targetLanguage, setTargetLanguage] = useState(userProfile.preferredOutputLang || 'ml');
   const [selectedProvider, setSelectedProvider] = useState('auto');
   const [simplifiedText, setSimplifiedText] = useState('');
   const [meta, setMeta] = useState({
@@ -37,7 +37,7 @@ const MessageProcessingScreen = () => {
     setIsProcessing(true);
     setErrorMessage(null);
     try {
-      const res = await aiMessageService.simplifyMessage(textToProcess, targetLanguage, {
+      const res = await aiMessageService.simplifyMessage(textToProcess, outputLanguage, {
         sourceLanguage: screenParams.sourceLanguage || 'auto',
         provider: selectedProvider,
         allowDemoFallback: allowFallback,
@@ -97,22 +97,10 @@ const MessageProcessingScreen = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="ai-target-lang" className="font-bold text-slate-300">
-              Output Language:
-            </label>
-            <select
-              id="ai-target-lang"
-              value={targetLanguage}
-              onChange={(e) => setTargetLanguage(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs font-semibold focus:outline-none"
-            >
-              {SUPPORTED_OUTPUT_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.flag} {l.name}
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs font-semibold">
+            <Globe className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="text-slate-400 font-bold">Output:</span>
+            <span>{getOutputLanguageMeta(outputLanguage).name}</span>
           </div>
         </div>
 
@@ -217,7 +205,7 @@ const MessageProcessingScreen = () => {
               text: (simplifiedText || originalText).trim(),
               originalText: originalText.trim(),
               sourceLanguage: meta.detectedLanguage,
-              outputLanguage: targetLanguage,
+              outputLanguage,
             })
           }
           className="py-4 px-8 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-base shadow-2xl shadow-cyan-950 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-40"

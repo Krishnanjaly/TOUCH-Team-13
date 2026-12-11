@@ -5,14 +5,14 @@ import { User, Globe, Binary, GraduationCap, ShieldCheck, ArrowRight } from 'luc
 import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 
 const UserSetupScreen = () => {
-  const { userProfile, updateUserProfile, navigateTo } = useApp();
+  const { userProfile, outputLanguage, updateUserProfile, navigateTo } = useApp();
   const { user, authMode } = useAuth();
 
   const [formData, setFormData] = useState({
     name: userProfile.name || '',
     preferredInputLang: userProfile.preferredInputLang || 'auto',
-    preferredOutputLang: userProfile.preferredOutputLang || 'ml',
-    brailleSystem: userProfile.brailleSystem || 'bharati',
+    preferredOutputLang: outputLanguage,
+    brailleSystem: outputLanguage === 'en' ? 'english' : userProfile.brailleSystem || 'bharati',
     learningLevel: userProfile.learningLevel || 'Beginner',
   });
   const [saving, setSaving] = useState(false);
@@ -21,11 +21,11 @@ const UserSetupScreen = () => {
     setFormData({
       name: userProfile.name || user?.displayName || '',
       preferredInputLang: userProfile.preferredInputLang || 'auto',
-      preferredOutputLang: userProfile.preferredOutputLang || 'ml',
-      brailleSystem: userProfile.brailleSystem || 'bharati',
+      preferredOutputLang: outputLanguage,
+      brailleSystem: outputLanguage === 'en' ? 'english' : userProfile.brailleSystem || 'bharati',
       learningLevel: userProfile.learningLevel || 'Beginner',
     });
-  }, [userProfile, user]);
+  }, [userProfile, user, outputLanguage]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,7 +102,14 @@ const UserSetupScreen = () => {
           </label>
           <select
             value={formData.preferredOutputLang}
-            onChange={(e) => setFormData({ ...formData, preferredOutputLang: e.target.value })}
+            onChange={(e) => {
+              const lang = e.target.value;
+              setFormData({
+                ...formData,
+                preferredOutputLang: lang,
+                brailleSystem: lang === 'en' ? 'english' : 'bharati',
+              });
+            }}
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 text-sm font-medium"
           >
             {SUPPORTED_OUTPUT_LANGUAGES.map((lang) => (

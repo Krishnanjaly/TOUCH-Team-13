@@ -4,16 +4,21 @@ import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageS
 import { Globe, Check, AlertCircle, Sparkles, Languages, Info } from 'lucide-react';
 
 const LanguageSettingsScreen = () => {
-  const { userProfile, updateUserProfile } = useApp();
+  const { userProfile, outputLanguage, hasSavedOutputLanguage, setOutputLanguage, updateUserProfile } = useApp();
 
   const [inputLang, setInputLang] = useState(userProfile.preferredInputLang || 'auto');
-  const [outputLang, setOutputLang] = useState(userProfile.preferredOutputLang || 'ml');
+  const [outputLang, setOutputLang] = useState(outputLanguage);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
     setInputLang(userProfile.preferredInputLang || 'auto');
-    setOutputLang(userProfile.preferredOutputLang || 'ml');
-  }, [userProfile.preferredInputLang, userProfile.preferredOutputLang]);
+    setOutputLang(outputLanguage);
+  }, [userProfile.preferredInputLang, outputLanguage]);
+
+  const handleSelectOutputLanguage = async (langCode) => {
+    setOutputLang(langCode);
+    await setOutputLanguage(langCode);
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -101,9 +106,9 @@ const LanguageSettingsScreen = () => {
               <button
                 key={lang.code}
                 type="button"
-                onClick={() => setOutputLang(lang.code)}
+                onClick={() => handleSelectOutputLanguage(lang.code)}
                 className={`p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                  outputLang === lang.code
+                  (hasSavedOutputLanguage || outputLang === lang.code) && outputLang === lang.code
                     ? 'bg-blue-950/80 border-blue-400 text-blue-200 ring-2 ring-blue-500/40 shadow-xl'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                 }`}

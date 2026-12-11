@@ -21,14 +21,18 @@ import {
 } from 'lucide-react';
 
 const BrailleOutputScreen = () => {
-  const { screenParams, userProfile, deviceState, saveCommunicationSession } = useApp();
+  const { screenParams, userProfile, outputLanguage, deviceState, saveCommunicationSession } = useApp();
 
   const textToEncode = screenParams.text || '';
-  const outputLang = screenParams.outputLanguage || userProfile.preferredOutputLang || 'ml';
+  const outputLang = screenParams.outputLanguage || outputLanguage;
 
   const [selectedSystem, setSelectedSystem] = useState(
     outputLang === 'en' ? 'english' : (userProfile.brailleSystem || 'bharati')
   );
+
+  useEffect(() => {
+    setSelectedSystem(outputLang === 'en' ? 'english' : 'bharati');
+  }, [outputLang]);
   const [currentCellIdx, setCurrentCellIdx] = useState(0);
   const [speedMultiplier, setSpeedMultiplier] = useState(userProfile.readingSpeedMultiplier || 1.0);
   const [vibrationDurationMs, setVibrationDurationMs] = useState(userProfile.vibrationDurationMs || 1200);

@@ -18,8 +18,9 @@ import {
 
 const HomeScreen = () => {
   const {
-    userProfile,
-    updateUserProfile,
+    outputLanguage,
+    hasSavedOutputLanguage,
+    setOutputLanguage,
     deviceState,
     demoMode,
     registerDevice,
@@ -30,7 +31,7 @@ const HomeScreen = () => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectError, setConnectError] = useState(null);
 
-  const selectedOutputLang = userProfile.preferredOutputLang || 'ml';
+  const selectedOutputLang = outputLanguage;
 
   const handleConnectGlove = async () => {
     setIsConnecting(true);
@@ -48,10 +49,7 @@ const HomeScreen = () => {
   };
 
   const handleSelectOutputLanguage = async (langCode) => {
-    await updateUserProfile({
-      preferredOutputLang: langCode,
-      brailleSystem: langCode === 'en' ? 'english' : 'bharati',
-    });
+    await setOutputLanguage(langCode);
   };
 
   const FEATURE_CARDS = [
@@ -243,13 +241,17 @@ const HomeScreen = () => {
             </span>
           </div>
           <span className="text-[10px] font-mono text-slate-400">
-            {selectedOutputLang === 'en' ? 'English Braille' : 'Bharati Braille'}
+            {hasSavedOutputLanguage
+              ? selectedOutputLang === 'en'
+                ? 'English Braille'
+                : 'Bharati Braille'
+              : 'Select preferred language'}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
           {orderedLanguages.map((lang) => {
-            const isSelected = selectedOutputLang === lang.code;
+            const isSelected = hasSavedOutputLanguage && selectedOutputLang === lang.code;
             return (
               <button
                 key={lang.code}

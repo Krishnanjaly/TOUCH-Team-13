@@ -98,35 +98,68 @@ test('POST /api/braille/encode encodes text and reports unsupported chars', asyn
   assert.equal(res.json.hasUnsupported, false);
 });
 
-test('POST /api/speech/transcribe validates input, handles unconfigured 503, and calls configured provider', async () => {
-  const emptyRes = await invokeApp({
-    method: 'POST',
-    url: '/api/speech/transcribe',
-    body: {},
-  });
-  assert.equal(emptyRes.status, 400);
-
-  const unconfRes = await invokeApp({
-    method: 'POST',
-    url: '/api/speech/transcribe',
-    body: { audioBase64: Buffer.from('fake-audio').toString('base64'), mimeType: 'audio/webm' },
-  });
-  assert.equal(unconfRes.status, 503);
-  assert.equal(unconfRes.json.code, 'SPEECH_PROVIDER_NOT_CONFIGURED');
-
-  // Test configured OpenAI Whisper path with mocked upstream fetch
-  const origFetch = globalThis.fetch;
-  process.env.OPENAI_API_KEY = 'test-key';
-  globalThis.fetch = async (url) => {
-    assert.match(String(url), /\/audio\/transcriptions$/);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ text: 'Train arrives at platform 2.', language: 'english' }),
-    };
+function snapshotAndClearProviderEnv() {
+  const keys = [
+    'SPEECH_PROVIDER',
+    'OPENAI_API_KEY',
+    'SARVAM_API_KEY',
+    'AI4BHARAT_API_URL',
+    'AI4BHARAT_API_KEY',
+    'AI_PROVIDER',
+    'GEMINI_API_KEY',
+    'GROQ_API_KEY',
+    'AI_BASE_URL',
+    'AI_API_KEY',
+  ];
+  const saved = {};
+  for (const k of keys) {
+    if (Object.prototype.hasOwnProperty.call(process.env, k)) {
+      saved[k] = process.env[k];
+      delete process.env[k];
+    }
+  }
+  return () => {
+    for (const k of keys) {
+      if (Object.prototype.hasOwnProperty.call(saved, k)) {
+        process.env[k] = saved[k];
+      } else {
+        delete process.env[k];
+      }
+    }
   };
+}
+
+test('POST /api/speech/transcribe validates input, handles unconfigured 503, and calls configured provider', async () => {
+  const restoreEnv = snapshotAndClearProviderEnv();
+  const origFetch = globalThis.fetch;
 
   try {
+    const emptyRes = await invokeApp({
+      method: 'POST',
+      url: '/api/speech/transcribe',
+      body: {},
+    });
+    assert.equal(emptyRes.status, 400);
+
+    const unconfRes = await invokeApp({
+      method: 'POST',
+      url: '/api/speech/transcribe',
+      body: { audioBase64: Buffer.from('fake-audio').toString('base64'), mimeType: 'audio/webm' },
+    });
+    assert.equal(unconfRes.status, 503);
+    assert.equal(unconfRes.json.code, 'SPEECH_PROVIDER_NOT_CONFIGURED');
+
+    // Test configured OpenAI Whisper path with mocked upstream fetch
+    process.env.OPENAI_API_KEY = 'test-key';
+    globalThis.fetch = async (url) => {
+      assert.match(String(url), /\/audio\/transcriptions$/);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ text: 'Train arrives at platform 2.', language: 'english' }),
+      };
+    };
+
     const okRes = await invokeApp({
       method: 'POST',
       url: '/api/speech/transcribe',
@@ -137,56 +170,58 @@ test('POST /api/speech/transcribe validates input, handles unconfigured 503, and
     assert.equal(okRes.json.detectedLanguage, 'en');
     assert.equal(okRes.json.provider, 'openai-whisper');
   } finally {
-    delete process.env.OPENAI_API_KEY;
     globalThis.fetch = origFetch;
+    restoreEnv();
   }
 });
 
-test('POST /api/ai/simplify validates input, handles unconfigured 503, and parses LLM JSON output', async () => {
-  const emptyRes = await invokeApp({
-    method: 'POST',
-    url: '/api/ai/simplify',
-    body: { text: '   ' },
-  });
-  assert.equal(emptyRes.status, 400);
-
-  const unconfRes = await invokeApp({
-    method: 'POST',
-    url: '/api/ai/simplify',
-    body: { text: 'Tomorrow exam is postponed.', targetLanguage: 'en' },
-  });
-  assert.equal(unconfRes.status, 503);
-  assert.equal(unconfRes.json.code, 'AI_PROVIDER_NOT_CONFIGURED');
-
-  // Test configured Gemini path with mocked upstream fetch
+test('POST /api/ai/simplify validates input, handles unconfigured 503, parses LLM JSON output, and falls back across providers', async () => {
+  const restoreEnv = snapshotAndClearProviderEnv();
   const origFetch = globalThis.fetch;
-  process.env.GEMINI_API_KEY = 'test-gemini-key';
-  globalThis.fetch = async (url) => {
-    assert.match(String(url), /generativelanguage\.googleapis\.com/);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({
-        candidates: [
-          {
-            content: {
-              parts: [
-                {
-                  text: JSON.stringify({
-                    detectedLanguage: 'en',
-                    simplified: "Tomorrow's exam is postponed due to heavy rain.",
-                    meaningPreserved: true,
-                  }),
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    };
-  };
 
   try {
+    const emptyRes = await invokeApp({
+      method: 'POST',
+      url: '/api/ai/simplify',
+      body: { text: '   ' },
+    });
+    assert.equal(emptyRes.status, 400);
+
+    const unconfRes = await invokeApp({
+      method: 'POST',
+      url: '/api/ai/simplify',
+      body: { text: 'Tomorrow exam is postponed.', targetLanguage: 'en' },
+    });
+    assert.equal(unconfRes.status, 503);
+    assert.equal(unconfRes.json.code, 'AI_PROVIDER_NOT_CONFIGURED');
+
+    // Test configured Gemini path with mocked upstream fetch
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    globalThis.fetch = async (url) => {
+      assert.match(String(url), /generativelanguage\.googleapis\.com/);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      detectedLanguage: 'en',
+                      simplified: "Tomorrow's exam is postponed due to heavy rain.",
+                      meaningPreserved: true,
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    };
+
     const okRes = await invokeApp({
       method: 'POST',
       url: '/api/ai/simplify',
@@ -199,9 +234,52 @@ test('POST /api/ai/simplify validates input, handles unconfigured 503, and parse
     assert.equal(okRes.json.simplified, "Tomorrow's exam is postponed due to heavy rain.");
     assert.equal(okRes.json.meaningPreserved, true);
     assert.equal(okRes.json.provider, 'gemini');
+
+    // Test automatic fallback to OpenAI when Gemini fails in auto mode
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    process.env.AI_PROVIDER = 'auto';
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('generativelanguage.googleapis.com')) {
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({ error: { message: 'API key not valid' } }),
+        };
+      }
+      assert.match(String(url), /\/chat\/completions$/);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  detectedLanguage: 'en',
+                  simplified: 'Exam postponed due to rain.',
+                  meaningPreserved: true,
+                }),
+              },
+            },
+          ],
+        }),
+      };
+    };
+
+    const fallbackRes = await invokeApp({
+      method: 'POST',
+      url: '/api/ai/simplify',
+      body: {
+        text: 'Due to continuous heavy rainfall, the examination scheduled to be conducted tomorrow has been postponed.',
+        targetLanguage: 'en',
+      },
+    });
+    assert.equal(fallbackRes.status, 200);
+    assert.equal(fallbackRes.json.simplified, 'Exam postponed due to rain.');
+    assert.equal(fallbackRes.json.provider, 'openai');
   } finally {
-    delete process.env.GEMINI_API_KEY;
     globalThis.fetch = origFetch;
+    restoreEnv();
   }
 });
 

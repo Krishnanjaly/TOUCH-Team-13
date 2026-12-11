@@ -27,14 +27,13 @@ import {
 const CommunicationScreen = () => {
   const {
     navigateTo,
+    outputLanguage,
     userProfile,
     deviceState,
     demoMode,
     communicationHistory,
     saveCommunicationSession,
   } = useApp();
-
-  const outputLanguage = userProfile.preferredOutputLang || 'ml';
 
   const [stage, setStage] = useState('ready'); // ready | listening | simplifying | encoded | playing | completed | error
   const [speechProvider, setSpeechProvider] = useState('auto');
@@ -255,9 +254,6 @@ const CommunicationScreen = () => {
             className="w-full px-3.5 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-slate-200 font-semibold text-xs focus:outline-none focus:border-cyan-400"
           >
             <option value="auto">Real Microphone (Auto STT)</option>
-            <option value="webspeech">Browser Web Speech API</option>
-            <option value="backend">Backend Whisper / Sarvam / AI4Bharat</option>
-            {demoMode && <option value="demo">Demo Simulation (Sample Speech)</option>}
           </select>
         </div>
 
@@ -330,14 +326,22 @@ const CommunicationScreen = () => {
           {transcript.trim() && stage !== 'listening' && stage !== 'playing' && (
             <button
               type="button"
+              disabled={stage === 'simplifying'}
               onClick={() => {
                 const srcLang = detectedLanguage !== 'auto' ? detectedLanguage : languageService.detectLanguage(transcript);
                 setDetectedLanguage(srcLang);
                 runProcessingAndPlayback(transcript.trim(), srcLang);
               }}
-              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold cursor-pointer active:scale-[0.98] transition-all"
+              className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold cursor-pointer active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Process Current Text → Glove
+              {stage === 'simplifying' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Simplifying &amp; Encoding Braille...</span>
+                </>
+              ) : (
+                <span>Process Current Text → Glove</span>
+              )}
             </button>
           )}
         </div>
@@ -350,27 +354,76 @@ const CommunicationScreen = () => {
         )}
       </div>
 
-      {/* Active Simplified Message + Tactile Playback Controls */}
+      {/* Active Simplified Message + Full Braille Preview + Tactile Playback Controls */}
       {(simplifiedText || encodedResult) && (
         <div className="bg-slate-900/70 border border-cyan-500/30 p-4 rounded-3xl shadow-xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
             <span className="text-xs font-bold uppercase text-cyan-300">
-              Simplified Tactile Message ({outputLanguage.toUpperCase()})
+              AI Simplified Message ({outputLanguage.toUpperCase()})
             </span>
-            {aiMeta.isSimulated && (
-              <span className="text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-700 text-amber-300 font-mono">
-                Demo Fallback
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {aiMeta.modelUsed && (
+                <span className="text-[10px] px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400 font-mono">
+                  {aiMeta.modelUsed}
+                </span>
+              )}
+              {aiMeta.isSimulated && (
+                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-700 text-amber-300 font-mono">
+                  Demo Fallback
+                </span>
+              )}
+            </div>
           </div>
-          <div className="text-base font-bold text-slate-100 break-words">{simplifiedText}</div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-base font-bold text-slate-100 break-words leading-relaxed">
+            {simplifiedText}
+          </div>
+
+          {/* Full Braille Encoding of the Simplified Text */}
+          {encodedResult && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span>SIMPLIFIED TEXT IN BRAILLE</span>
+                <span>{encodedResult.cells.length} cells</span>
+              </div>
+
+              {encodedResult.unicodeText && (
+                <div className="p-3 rounded-2xl bg-slate-950 border border-cyan-900/60 text-xl tracking-widest text-cyan-300 font-mono break-all">
+                  {encodedResult.unicodeText}
+                </div>
+              )}
+
+              {encodedResult.cells.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1">
+                  {encodedResult.cells.map((cell, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveCellIdx(idx)}
+                      className={`px-2 py-1.5 rounded-xl border text-center min-w-[38px] cursor-pointer transition-all ${
+                        idx === activeCellIdx
+                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 ring-1 ring-cyan-400/50'
+                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="text-sm font-mono leading-none">{cell.unicode}</div>
+                      <div className="text-[10px] text-slate-400 mt-1">
+                        {cell.char === ' ' ? '␣' : cell.char}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {activeCell && (
-            <div className="flex flex-col items-center gap-4 pt-1">
+            <div className="flex flex-col items-center gap-4 pt-2 border-t border-slate-800">
               <BrailleDotDisplay pattern={activeCell.pattern} size="small" />
               <div className="w-full space-y-2.5 text-center">
                 <div className="text-xs font-mono text-cyan-300">
-                  Cell {activeCellIdx + 1}/{encodedResult.cells.length}: "{activeCell.char}" {activeCell.unicode}
+                  Cell {activeCellIdx + 1}/{encodedResult.cells.length}: "{activeCell.char}" {activeCell.unicode}{' '}
+                  (Dots: {activeCell.activeDots?.join(', ') || 'Space'})
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <button

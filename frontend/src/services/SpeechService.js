@@ -361,6 +361,13 @@ class SpeechService {
           resolve(new Blob(this.audioChunks, { type }));
         };
         if (recorder.state !== 'inactive') {
+          if (recorder.state === 'recording' && typeof recorder.requestData === 'function') {
+            try {
+              recorder.requestData();
+            } catch {
+              // ignore if unsupported
+            }
+          }
           recorder.stop();
         } else {
           resolve(new Blob(this.audioChunks, { type: recorder.mimeType || 'audio/webm' }));
@@ -409,16 +416,37 @@ class SpeechService {
       return payload;
     }
 
-    // Browser Web Speech API stop
+    // Browser Web Speech API stop: briefly allow final result/onend to flush
     if (this.recognition) {
       const rec = this.recognition;
       this.recognition = null;
       this.isListening = false;
-      try {
-        rec.stop();
-      } catch {
-        // ignore
-      }
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        };
+        const prevOnEnd = rec.onend;
+        rec.onend = (...args) => {
+          if (typeof prevOnEnd === 'function') {
+            try {
+              prevOnEnd(...args);
+            } catch {
+              // ignore
+            }
+          }
+          done();
+        };
+        setTimeout(done, 450);
+        try {
+          rec.stop();
+        } catch {
+          done();
+        }
+      });
     }
 
     if (this.mediaStream) {

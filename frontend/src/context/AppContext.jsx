@@ -5,16 +5,26 @@ import languageService from '../services/LanguageService';
 import brailleService from '../services/BrailleService';
 import fingerBrailleService from '../services/FingerBrailleService';
 import { apiFetch } from '../services/apiClient';
+import {
+  getBrailleSystemForLanguage,
+  getInitialOutputLanguageState,
+  isValidOutputLanguage,
+  loadSavedOutputLanguage,
+  saveOutputLanguage,
+} from '../utils/outputLanguageStorage';
 
 const AppContext = createContext();
 
-function getDefaultProfile(user) {
+function getDefaultProfile(user, preferredOutputLang) {
+  const resolvedLang = isValidOutputLanguage(preferredOutputLang)
+    ? preferredOutputLang
+    : getInitialOutputLanguageState().outputLanguage;
   return {
     name: user?.displayName || 'TOUCH User',
     email: user?.email || '',
     preferredInputLang: 'auto',
-    preferredOutputLang: 'ml',
-    brailleSystem: 'bharati',
+    preferredOutputLang: resolvedLang,
+    brailleSystem: getBrailleSystemForLanguage(resolvedLang),
     learningLevel: 'Beginner',
     vibrationDurationMs: 1200,
     characterPauseMs: 450,
@@ -44,6 +54,12 @@ export const AppProvider = ({ children }) => {
   const [demoMode, setDemoModeState] = useState(esp32Service.demoMode);
   const [backendStatus, setBackendStatus] = useState({ reachable: null, database: null, providers: null });
 
+  const [outputLanguage, setOutputLanguageState] = useState(
+    () => getInitialOutputLanguageState().outputLanguage
+  );
+  const [hasSavedOutputLanguage, setHasSavedOutputLanguage] = useState(
+    () => getInitialOutputLanguageState().hasSavedOutputLanguage
+  );
   const [userProfile, setUserProfile] = useState(() => getDefaultProfile(null));
   const [learningStats, setLearningStats] = useState(() => getDefaultLearningStats());
 
@@ -88,6 +104,11 @@ export const AppProvider = ({ children }) => {
       });
   }, []);
 
+  useEffect(() => {
+    languageService.setOutputLanguage(outputLanguage);
+    brailleService.setBrailleSystem(getBrailleSystemForLanguage(outputLanguage));
+  }, [outputLanguage]);
+
   const applyProfileToServices = useCallback((profile) => {
     if (!profile) return;
     if (profile.preferredOutputLang) languageService.setOutputLanguage(profile.preferredOutputLang);
@@ -97,8 +118,9 @@ export const AppProvider = ({ children }) => {
 
   // Load user-scoped profile, learning progress, device config & comm sessions when user changes
   useEffect(() => {
+    const savedGlobalLang = loadSavedOutputLanguage();
     if (!isAuthenticated || !userId) {
-      setUserProfile(getDefaultProfile(null));
+      setUserProfile(getDefaultProfile(null, savedGlobalLang));
       setLearningStats(getDefaultLearningStats());
       setCommunicationHistory([]);
       return;
@@ -107,8 +129,8 @@ export const AppProvider = ({ children }) => {
     const profileKey = `touch_user_profile_${userId}`;
     const statsKey = `touch_learning_stats_${userId}`;
 
-    // Load cached per-user state immediately
-    let initialProfile = getDefaultProfile(user);
+    // Load cached per-user state immediately, preserving global outputLanguage preference if set
+    let initialProfile = getDefaultProfile(user, savedGlobalLang);
     try {
       const savedProfile = localStorage.getItem(profileKey);
       if (savedProfile) {
@@ -116,6 +138,10 @@ export const AppProvider = ({ children }) => {
       }
     } catch {
       // ignore
+    }
+    if (savedGlobalLang) {
+      initialProfile.preferredOutputLang = savedGlobalLang;
+      initialProfile.brailleSystem = getBrailleSystemForLanguage(savedGlobalLang);
     }
     setUserProfile(initialProfile);
     applyProfileToServices(initialProfile);
@@ -139,9 +165,16 @@ export const AppProvider = ({ children }) => {
       apiFetch('/api/communication/sessions?limit=15', { method: 'GET' }),
     ]).then(([profRes, learnRes, devRes, sessRes]) => {
       if (profRes.status === 'fulfilled' && profRes.value?.profile) {
+        const currentSavedGlobal = loadSavedOutputLanguage();
         const merged = {
-          ...getDefaultProfile(user),
+          ...getDefaultProfile(user, currentSavedGlobal),
           ...profRes.value.profile,
+          ...(currentSavedGlobal
+            ? {
+                preferredOutputLang: currentSavedGlobal,
+                brailleSystem: getBrailleSystemForLanguage(currentSavedGlobal),
+              }
+            : {}),
           name:
             profRes.value.profile.name && profRes.value.profile.name !== 'TOUCH User'
               ? profRes.value.profile.name
@@ -149,6 +182,9 @@ export const AppProvider = ({ children }) => {
         };
         setUserProfile(merged);
         applyProfileToServices(merged);
+        if (!currentSavedGlobal && isValidOutputLanguage(merged.preferredOutputLang)) {
+          setOutputLanguageState(merged.preferredOutputLang);
+        }
         try {
           localStorage.setItem(profileKey, JSON.stringify(merged));
         } catch {
@@ -193,7 +229,20 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateUserProfile = async (newProfile) => {
-    const updated = { ...userProfile, ...newProfile };
+    const nextLang = newProfile?.preferredOutputLang;
+    if (isValidOutputLanguage(nextLang)) {
+      saveOutputLanguage(nextLang);
+      setOutputLanguageState(nextLang);
+      setHasSavedOutputLanguage(true);
+    }
+
+    const updated = {
+      ...userProfile,
+      ...newProfile,
+      ...(isValidOutputLanguage(nextLang) && newProfile.brailleSystem === undefined
+        ? { brailleSystem: getBrailleSystemForLanguage(nextLang) }
+        : {}),
+    };
     setUserProfile(updated);
     applyProfileToServices(updated);
 
@@ -203,6 +252,10 @@ export const AppProvider = ({ children }) => {
       } catch (e) {
         console.error('Failed to save profile to localStorage', e);
       }
+    }
+
+    if (!isAuthenticated) {
+      return { success: true, localOnly: true };
     }
 
     try {
@@ -216,6 +269,21 @@ export const AppProvider = ({ children }) => {
       return { success: false, localOnly: true, error: err.message };
     }
   };
+
+  const setOutputLanguage = useCallback(
+    async (lang) => {
+      if (!isValidOutputLanguage(lang)) return { success: false, error: 'Unsupported language' };
+      saveOutputLanguage(lang);
+      setOutputLanguageState(lang);
+      setHasSavedOutputLanguage(true);
+      return updateUserProfile({
+        preferredOutputLang: lang,
+        brailleSystem: getBrailleSystemForLanguage(lang),
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userProfile, userId, isAuthenticated]
+  );
 
   const recordPracticeResult = async (result) => {
     setLastPracticeResult(result);
@@ -319,6 +387,9 @@ export const AppProvider = ({ children }) => {
         navigateTo,
         demoMode,
         toggleDemoMode,
+        outputLanguage,
+        hasSavedOutputLanguage,
+        setOutputLanguage,
         userProfile,
         updateUserProfile,
         learningStats,

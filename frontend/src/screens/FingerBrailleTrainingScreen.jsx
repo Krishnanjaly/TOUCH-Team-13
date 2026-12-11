@@ -1,44 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import fingerBrailleService, { FINGER_MAPPING } from '../services/FingerBrailleService';
 import esp32Service from '../services/ESP32Service';
 import BrailleDotDisplay from '../components/BrailleDotDisplay';
+import { getOutputLanguageMeta } from '../utils/outputLanguageStorage';
 import {
   GraduationCap,
   BookOpen,
   Layers,
   BarChart3,
   ArrowRight,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Zap,
   CheckCircle2,
+  Globe,
 } from 'lucide-react';
 
-const LANG_TABS = [
-  { id: 'en', label: 'English Braille' },
-  { id: 'hi', label: 'Hindi (Bharati)' },
-  { id: 'ml', label: 'Malayalam (Bharati)' },
-];
-
 const FingerBrailleTrainingScreen = () => {
-  const { navigateTo, userProfile, learningStats, markLessonCompleted } = useApp();
-  const defaultLang = ['en', 'hi', 'ml'].includes(userProfile.preferredOutputLang)
-    ? userProfile.preferredOutputLang
-    : 'en';
-
-  const [selectedLang, setSelectedLang] = useState(defaultLang);
+  const { navigateTo, outputLanguage, userProfile, learningStats, markLessonCompleted } = useApp();
   const [selectedLessonIdx, setSelectedLessonIdx] = useState(0);
   const [motorNotice, setMotorNotice] = useState('');
 
-  const lessons = fingerBrailleService.getLessonsByLanguage(selectedLang);
-  const lesson = lessons[selectedLessonIdx] || lessons[0];
-  const isCompleted = (learningStats.completedLessons || []).includes(lesson.id) ||
-    (learningStats.masteredChars || []).includes(lesson.char);
-
-  const handleLanguageChange = (lang) => {
-    setSelectedLang(lang);
+  useEffect(() => {
     setSelectedLessonIdx(0);
     setMotorNotice('');
-  };
+  }, [outputLanguage]);
+
+  const lessons = fingerBrailleService.getLessonsByLanguage(outputLanguage);
+  const lesson = lessons[selectedLessonIdx] || lessons[0];
+  const langMeta = getOutputLanguageMeta(outputLanguage);
+  const isCompleted =
+    (learningStats.completedLessons || []).includes(lesson.id) ||
+    (learningStats.masteredChars || []).includes(lesson.char);
 
   const handleDemonstrateOnGlove = async () => {
     setMotorNotice(`Vibrating pattern for "${lesson.char}" on glove...`);
@@ -55,184 +50,250 @@ const FingerBrailleTrainingScreen = () => {
     setMotorNotice(`Lesson "${lesson.char}" marked completed and saved!`);
   };
 
+  const TRAINING_MODES = [
+    {
+      id: 'finger_braille_training',
+      label: 'Learn',
+      icon: GraduationCap,
+      active: true,
+      iconColor: 'text-cyan-400',
+      activeClass: 'bg-cyan-950/80 border-cyan-400 text-cyan-200 shadow-lg shadow-cyan-500/15',
+      onClick: () => navigateTo('finger_braille_training'),
+    },
+    {
+      id: 'practice_mode',
+      label: 'Practice',
+      icon: BookOpen,
+      active: false,
+      iconColor: 'text-purple-400',
+      activeClass: '',
+      onClick: () =>
+        navigateTo('practice_mode', {
+          targetChar: lesson.char,
+          targetDots: lesson.dots,
+          lessonId: lesson.id,
+        }),
+    },
+    {
+      id: 'passive_learning',
+      label: 'Passive',
+      icon: Layers,
+      active: false,
+      iconColor: 'text-blue-400',
+      activeClass: '',
+      onClick: () => navigateTo('passive_learning'),
+    },
+    {
+      id: 'learning_progress',
+      label: 'Progress',
+      icon: BarChart3,
+      active: false,
+      iconColor: 'text-emerald-400',
+      activeClass: '',
+      onClick: () => navigateTo('learning_progress'),
+    },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
-          <GraduationCap className="w-6 h-6 text-cyan-400" />
-          <span>Finger Braille Training Module</span>
-        </h2>
-        <p className="text-xs text-slate-400">
-          Verified English, Hindi, and Malayalam Finger Braille lessons with glove vibration demonstrations.
-        </p>
-      </div>
-
-      {/* 4 Core Learning System Navigation Hub */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <button
-          onClick={() => navigateTo('finger_braille_training')}
-          className="p-4 rounded-2xl bg-cyan-950/80 border border-cyan-400 text-cyan-200 text-left shadow-lg cursor-pointer"
-        >
-          <GraduationCap className="w-6 h-6 text-cyan-400 mb-2" />
-          <div className="text-sm font-bold">1. Learn Module</div>
-          <div className="text-[11px] text-cyan-300/80 mt-0.5">Character-by-character guide</div>
-        </button>
-
-        <button
-          onClick={() => navigateTo('practice_mode', { targetChar: lesson.char, targetDots: lesson.dots, language: selectedLang, lessonId: lesson.id })}
-          className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-purple-400 text-slate-300 text-left transition-all cursor-pointer"
-        >
-          <BookOpen className="w-6 h-6 text-purple-400 mb-2" />
-          <div className="text-sm font-bold text-slate-100">2. Practice Mode</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Flex sensor detection</div>
-        </button>
-
-        <button
-          onClick={() => navigateTo('passive_learning')}
-          className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-blue-400 text-slate-300 text-left transition-all cursor-pointer"
-        >
-          <Layers className="w-6 h-6 text-blue-400 mb-2" />
-          <div className="text-sm font-bold text-slate-100">3. Passive Mode</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Tactile demonstration</div>
-        </button>
-
-        <button
-          onClick={() => navigateTo('learning_progress')}
-          className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-400 text-slate-300 text-left transition-all cursor-pointer"
-        >
-          <BarChart3 className="w-6 h-6 text-emerald-400 mb-2" />
-          <div className="text-sm font-bold text-slate-100">4. Progress</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Saved stats & mastery</div>
-        </button>
-      </div>
-
-      {/* Language Selector */}
-      <div className="flex flex-wrap gap-2">
-        {LANG_TABS.map((tab) => (
+    <div
+      className="max-w-md mx-auto w-full px-3 pt-1 pb-28 space-y-4 overflow-x-hidden"
+      style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
+    >
+      {/* Compact Mobile Header with Back Button & Training Module Title */}
+      <div className="flex items-center justify-between gap-2 py-1">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
-            key={tab.id}
-            onClick={() => handleLanguageChange(tab.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-              selectedLang === tab.id
-                ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
-            }`}
+            type="button"
+            onClick={() => navigateTo('home')}
+            aria-label="Back to Dashboard"
+            className="w-10 h-10 rounded-2xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer"
           >
-            {tab.label} ({fingerBrailleService.getLessonsByLanguage(tab.id).length})
+            <ArrowLeft className="w-4 h-4" />
           </button>
-        ))}
+
+          <div className="min-w-0">
+            <h1 className="text-lg font-black text-slate-100 leading-tight truncate">
+              Training Module
+            </h1>
+            <p className="text-[11px] text-slate-400 truncate">
+              Finger Braille guided lessons
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/80 border border-cyan-700/70 text-cyan-300 text-[10px] font-bold shrink-0">
+          <Globe className="w-3 h-3 text-cyan-400" />
+          <span>{langMeta.name}</span>
+        </div>
       </div>
 
-      {/* Main Lesson View Card */}
-      <div className="bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-2xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-4 gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950 border border-cyan-800 px-2.5 py-1 rounded-full">
+      {/* Mobile Navigation Tabs: Learn, Practice, Passive, Progress */}
+      <div className="grid grid-cols-4 gap-2">
+        {TRAINING_MODES.map((mode) => {
+          const Icon = mode.icon;
+          return (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={mode.onClick}
+              className={`min-h-[64px] p-2 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                mode.active
+                  ? mode.activeClass
+                  : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700'
+              }`}
+            >
+              <Icon className={`w-4 h-4 ${mode.iconColor}`} />
+              <span className="text-[11px] font-bold tracking-tight truncate">{mode.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Global Braille Language Bar */}
+      <div className="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 px-3.5 py-2.5 rounded-2xl">
+        <div className="flex items-center gap-2 min-w-0 text-xs text-slate-300">
+          <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+          <span className="font-semibold truncate">Active Braille:</span>
+          <span className="px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-700 text-cyan-300 font-bold text-[11px] truncate">
+            {langMeta.name} • {outputLanguage === 'en' ? 'English' : 'Bharati'}
+          </span>
+        </div>
+        <span className="text-[11px] font-mono text-slate-400 shrink-0">
+          {lessons.length} chars
+        </span>
+      </div>
+
+      {/* Main Vertically Stacked Mobile Lesson Card */}
+      <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-3xl shadow-2xl space-y-4">
+        {/* Prominent Lesson Number, Status & Character + Prev/Next Controls */}
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950 border border-cyan-800 px-2.5 py-0.5 rounded-full">
                 Lesson {selectedLessonIdx + 1} of {lessons.length}
               </span>
               {isCompleted && (
-                <span className="text-[10px] font-bold uppercase text-emerald-300 bg-emerald-950 border border-emerald-700 px-2.5 py-1 rounded-full flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> Completed
+                <span className="text-[10px] font-bold uppercase text-emerald-300 bg-emerald-950 border border-emerald-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> Learned
                 </span>
               )}
             </div>
-            <h3 className="text-2xl font-black text-slate-100 mt-1">
-              Character: <span className="text-cyan-400">{lesson.char}</span>
-            </h3>
+
+            <div className="flex items-baseline gap-2 mt-1.5">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Character
+              </span>
+              <span className="text-4xl font-black text-cyan-400 leading-none">
+                {lesson.char}
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
+              type="button"
               onClick={() => setSelectedLessonIdx((prev) => Math.max(0, prev - 1))}
               disabled={selectedLessonIdx === 0}
-              className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 disabled:opacity-30 cursor-pointer text-xs font-semibold"
+              aria-label="Previous Lesson"
+              className="min-h-[42px] px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-slate-200 disabled:opacity-30 active:scale-95 transition-all cursor-pointer text-xs font-bold flex items-center gap-1"
             >
-              Previous
+              <ChevronLeft className="w-4 h-4" />
+              <span>Prev</span>
             </button>
             <button
+              type="button"
               onClick={() => setSelectedLessonIdx((prev) => Math.min(lessons.length - 1, prev + 1))}
               disabled={selectedLessonIdx >= lessons.length - 1}
-              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold disabled:opacity-30 cursor-pointer text-xs"
+              aria-label="Next Lesson"
+              className="min-h-[42px] px-3 py-2 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold disabled:opacity-30 active:scale-95 transition-all cursor-pointer text-xs flex items-center gap-1 shadow-md shadow-cyan-500/20"
             >
-              Next Character
+              <span>Next</span>
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="flex flex-col items-center justify-center p-6 bg-slate-950 border border-slate-800 rounded-2xl">
-            <BrailleDotDisplay pattern={lesson.pattern} size="large" />
-            <p className="text-xs text-slate-400 mt-4 text-center">
-              Active Dots: <span className="font-mono text-cyan-400 font-bold">{lesson.dots.join(', ')}</span>
-            </p>
+        {/* Centered 6-Dot Braille Grid */}
+        <div className="flex flex-col items-center justify-center p-4 bg-slate-950 border border-slate-800 rounded-2xl">
+          <BrailleDotDisplay pattern={lesson.pattern} size="large" />
+          <p className="text-xs text-slate-400 mt-3 text-center">
+            Active Dots:{' '}
+            <span className="font-mono text-cyan-400 font-bold">
+              {lesson.dots.join(', ')}
+            </span>
+          </p>
+        </div>
+
+        {/* Finger Configuration Instructions Below Grid */}
+        <div className="space-y-2.5">
+          <h2 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+            Finger Configuration Instruction
+          </h2>
+          <div className="p-3.5 rounded-2xl bg-cyan-950/40 border border-cyan-800/80 text-cyan-200 text-xs font-semibold leading-relaxed">
+            {lesson.description}
           </div>
 
-          <div className="space-y-4 flex flex-col justify-between">
-            <div className="space-y-3">
-              <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider">
-                Finger Configuration Instruction
-              </h4>
-              <div className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-800/80 text-cyan-200 text-sm font-semibold">
-                {lesson.description}
-              </div>
-
-              <div className="space-y-1.5">
-                {lesson.dots.map((dotNum) => {
-                  const finger = FINGER_MAPPING.find((f) => f.dot === dotNum);
-                  return (
-                    <div
-                      key={dotNum}
-                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-200 flex items-center justify-between"
-                    >
-                      <span>Dot {dotNum}: {finger?.hand} Hand – {finger?.finger}</span>
-                      <span className="text-cyan-400 font-mono">{finger?.motor}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={handleDemonstrateOnGlove}
-                  className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          <div className="space-y-1.5">
+            {lesson.dots.map((dotNum) => {
+              const finger = FINGER_MAPPING.find((f) => f.dot === dotNum);
+              return (
+                <div
+                  key={dotNum}
+                  className="px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-200 flex items-center justify-between gap-2"
                 >
-                  <Zap className="w-4 h-4" />
-                  <span>Feel on Glove</span>
-                </button>
-                <button
-                  onClick={handleMarkCompleted}
-                  className="py-3 px-4 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Mark Learned</span>
-                </button>
-              </div>
-
-              <button
-                onClick={() =>
-                  navigateTo('practice_mode', {
-                    targetChar: lesson.char,
-                    targetDots: lesson.dots,
-                    language: selectedLang,
-                    lessonId: lesson.id,
-                  })
-                }
-                className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-bold text-sm shadow-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Practise "{lesson.char}" Now</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              {motorNotice && (
-                <div className="text-[11px] font-mono text-cyan-300 text-center pt-1">{motorNotice}</div>
-              )}
-            </div>
+                  <span className="truncate">
+                    Dot {dotNum}: {finger?.hand} Hand – {finger?.finger}
+                  </span>
+                  <span className="text-cyan-400 font-mono shrink-0">{finger?.motor}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
+
+        {/* Accessible Secondary Actions: Feel on Glove & Mark Learned */}
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleDemonstrateOnGlove}
+            className="min-h-[48px] py-3 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+          >
+            <Zap className="w-4 h-4 shrink-0" />
+            <span>Feel on Glove</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleMarkCompleted}
+            className="min-h-[48px] py-3 px-3 rounded-2xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Mark Learned</span>
+          </button>
+        </div>
+
+        {/* Main Action: Practise Character */}
+        <button
+          type="button"
+          onClick={() =>
+            navigateTo('practice_mode', {
+              targetChar: lesson.char,
+              targetDots: lesson.dots,
+              lessonId: lesson.id,
+            })
+          }
+          className="w-full min-h-[52px] py-3.5 px-5 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-bold text-sm shadow-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+        >
+          <BookOpen className="w-4 h-4 shrink-0" />
+          <span>Practise &quot;{lesson.char}&quot; Now</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </button>
+
+        {motorNotice && (
+          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-cyan-300 text-center">
+            {motorNotice}
+          </div>
+        )}
       </div>
     </div>
   );

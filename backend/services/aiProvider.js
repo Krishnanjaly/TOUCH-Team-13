@@ -11,23 +11,32 @@ const LANGUAGE_NAMES = {
   ml: 'Malayalam (Malayalam script)',
 };
 
-function getConfiguredAIProvider(requestedProvider) {
-  const envProvider = (process.env.AI_PROVIDER || 'auto').toLowerCase();
+function cleanEnvSecret(val) {
+  if (typeof val !== 'string') return '';
+  return val.trim().replace(/^['"]|['"]$/g, '').trim();
+}
+
+function getCandidateAIProviders(requestedProvider) {
+  const envProvider = (process.env.AI_PROVIDER || 'auto').toLowerCase().trim();
   const choice = (requestedProvider && requestedProvider !== 'auto' ? requestedProvider : envProvider).toLowerCase();
 
-  if ((choice === 'gemini' || choice === 'auto') && process.env.GEMINI_API_KEY) {
-    return 'gemini';
+  const available = {
+    gemini: Boolean(cleanEnvSecret(process.env.GEMINI_API_KEY)),
+    groq: Boolean(cleanEnvSecret(process.env.GROQ_API_KEY)),
+    openai: Boolean(cleanEnvSecret(process.env.OPENAI_API_KEY)),
+    custom: Boolean(cleanEnvSecret(process.env.AI_BASE_URL)),
+  };
+
+  if (choice !== 'auto') {
+    const normalized = choice === 'llama3' ? 'groq' : choice === 'ollama' ? 'custom' : choice;
+    return available[normalized] ? [normalized] : [];
   }
-  if ((choice === 'groq' || choice === 'llama3' || choice === 'auto') && process.env.GROQ_API_KEY) {
-    return 'groq';
-  }
-  if ((choice === 'openai' || choice === 'auto') && process.env.OPENAI_API_KEY) {
-    return 'openai';
-  }
-  if ((choice === 'custom' || choice === 'ollama' || choice === 'auto') && process.env.AI_BASE_URL) {
-    return 'custom';
-  }
-  return null;
+
+  return ['gemini', 'groq', 'openai', 'custom'].filter((name) => available[name]);
+}
+
+function getConfiguredAIProvider(requestedProvider) {
+  return getCandidateAIProviders(requestedProvider)[0] || null;
 }
 
 function buildSystemPrompt(targetLanguage) {
@@ -93,8 +102,8 @@ function parseJsonResponse(rawContent, fallbackLang) {
 }
 
 async function simplifyWithGemini(text, targetLanguage, sourceLanguage) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-  const apiKey = process.env.GEMINI_API_KEY;
+  const model = cleanEnvSecret(process.env.GEMINI_MODEL) || 'gemini-2.0-flash';
+  const apiKey = cleanEnvSecret(process.env.GEMINI_API_KEY);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(url, {
@@ -149,6 +158,49 @@ async function simplifyWithOpenAICompatible({ baseUrl, apiKey, model, providerNa
   return { ...parsed, modelUsed: `${providerName}:${model}`, provider: providerName };
 }
 
+async function runAIProvider(providerName, trimmedText, normalizedTarget, sourceLanguage) {
+  if (providerName === 'gemini') {
+    return simplifyWithGemini(trimmedText, normalizedTarget, sourceLanguage);
+  }
+  if (providerName === 'groq') {
+    return simplifyWithOpenAICompatible(
+      {
+        baseUrl: 'https://api.groq.com/openai/v1',
+        apiKey: cleanEnvSecret(process.env.GROQ_API_KEY),
+        model: cleanEnvSecret(process.env.GROQ_MODEL) || 'llama-3.1-8b-instant',
+        providerName: 'groq',
+      },
+      trimmedText,
+      normalizedTarget,
+      sourceLanguage
+    );
+  }
+  if (providerName === 'openai') {
+    return simplifyWithOpenAICompatible(
+      {
+        baseUrl: cleanEnvSecret(process.env.OPENAI_BASE_URL) || 'https://api.openai.com/v1',
+        apiKey: cleanEnvSecret(process.env.OPENAI_API_KEY),
+        model: cleanEnvSecret(process.env.OPENAI_MODEL) || 'gpt-4o-mini',
+        providerName: 'openai',
+      },
+      trimmedText,
+      normalizedTarget,
+      sourceLanguage
+    );
+  }
+  return simplifyWithOpenAICompatible(
+    {
+      baseUrl: cleanEnvSecret(process.env.AI_BASE_URL),
+      apiKey: cleanEnvSecret(process.env.AI_API_KEY),
+      model: cleanEnvSecret(process.env.AI_MODEL) || 'llama3',
+      providerName: 'custom',
+    },
+    trimmedText,
+    normalizedTarget,
+    sourceLanguage
+  );
+}
+
 async function simplifyMessage({ text, targetLanguage = 'en', sourceLanguage = 'auto', provider = 'auto' }) {
   if (!text || typeof text !== 'string' || !text.trim()) {
     const err = new Error('Input text is required for AI simplification.');
@@ -158,9 +210,9 @@ async function simplifyMessage({ text, targetLanguage = 'en', sourceLanguage = '
   }
 
   const normalizedTarget = ['en', 'hi', 'ml'].includes(targetLanguage) ? targetLanguage : 'en';
-  const activeProvider = getConfiguredAIProvider(provider);
+  const candidates = getCandidateAIProviders(provider);
 
-  if (!activeProvider) {
+  if (candidates.length === 0) {
     const err = new Error(
       'No AI LLM provider configured (GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, or AI_BASE_URL). Configure credentials in backend/.env.'
     );
@@ -169,50 +221,30 @@ async function simplifyMessage({ text, targetLanguage = 'en', sourceLanguage = '
     throw err;
   }
 
-  let result;
-  if (activeProvider === 'gemini') {
-    result = await simplifyWithGemini(text.trim(), normalizedTarget, sourceLanguage);
-  } else if (activeProvider === 'groq') {
-    result = await simplifyWithOpenAICompatible(
-      {
-        baseUrl: 'https://api.groq.com/openai/v1',
-        apiKey: process.env.GROQ_API_KEY,
-        model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
-        providerName: 'groq',
-      },
-      text.trim(),
-      normalizedTarget,
-      sourceLanguage
-    );
-  } else if (activeProvider === 'openai') {
-    result = await simplifyWithOpenAICompatible(
-      {
-        baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
-        apiKey: process.env.OPENAI_API_KEY,
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-        providerName: 'openai',
-      },
-      text.trim(),
-      normalizedTarget,
-      sourceLanguage
-    );
-  } else {
-    result = await simplifyWithOpenAICompatible(
-      {
-        baseUrl: process.env.AI_BASE_URL,
-        apiKey: process.env.AI_API_KEY || '',
-        model: process.env.AI_MODEL || 'llama3',
-        providerName: 'custom',
-      },
-      text.trim(),
-      normalizedTarget,
-      sourceLanguage
-    );
+  const trimmedText = text.trim();
+  const errors = [];
+  let result = null;
+
+  for (const candidate of candidates) {
+    try {
+      result = await runAIProvider(candidate, trimmedText, normalizedTarget, sourceLanguage);
+      break;
+    } catch (err) {
+      errors.push(`${candidate}: ${err.message}`);
+      console.warn(`[AI Provider] ${candidate} failed (${err.message})`);
+    }
   }
 
-  const ratio = Math.round((1 - result.simplified.length / text.trim().length) * 100);
+  if (!result) {
+    const err = new Error(`AI simplification failed (${errors.join(' | ')})`);
+    err.statusCode = 502;
+    err.code = 'AI_UPSTREAM_FAILED';
+    throw err;
+  }
+
+  const ratio = Math.round((1 - result.simplified.length / trimmedText.length) * 100);
   return {
-    original: text.trim(),
+    original: trimmedText,
     simplified: result.simplified,
     detectedLanguage: result.detectedLanguage,
     targetLanguage: normalizedTarget,
