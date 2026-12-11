@@ -34,9 +34,9 @@
 | LLM Simplification (`backend/services/aiProvider.js`) | Google Gemini (`gemini-2.0-flash`), Groq (`llama-3.1-8b-instant`), OpenAI (`gpt-4o-mini`), Custom/Ollama | Implemented in backend; **no API keys/URL configured in `backend/.env`** |
 | Speaker Extraction / Diarization | None | **Not implemented** |
 
-## 3. Embedded / Hardware Stack (`TOUCH/firmware/TOUCH_NodeMCU/`)
+## 3. Embedded / Hardware Stack (`TOUCH/firmware/TOUCH_ESP32/`)
 | Technology | Purpose | Status |
 |---|---|---|
-| Arduino ESP8266 Core (`ESP8266WiFi`, `ESP8266WebServer`) | Wi-Fi AP/STA & HTTP REST server | Written in `.ino`; **not compiled/flashed on hardware** |
+| Arduino ESP32 Core (`ESP32WiFi`, `ESP32WebServer`) | Wi-Fi AP/STA & HTTP REST server | Written in `.ino`; **not compiled/flashed on hardware** |
 | `Wire` (Software I2C) | MPU6050 register communication | Written in `.ino`; **untested on physical IMU** |
 | `ArduinoJson` (v6/v7) | JSON request parsing & response serialization | Required external Arduino library |

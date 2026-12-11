@@ -1,6 +1,6 @@
 # TOUCH – Tactile Output Using Contextual Hand Braille
 
-TOUCH is an AI-powered multilingual assistive communication and training web application designed to help deafblind individuals perceive spoken language through 6-dot Finger Braille vibrations on a wearable NodeMCU ESP8266 tactile glove.
+TOUCH is an AI-powered multilingual assistive communication and training web application designed to help deafblind individuals perceive spoken language through 6-dot Finger Braille vibrations on a wearable ESP32 tactile glove.
 
 ## Architecture
 
@@ -14,11 +14,11 @@ Verified Braille Encoder (shared/brailleEngine.mjs & /api/braille/encode)
   ├─► English Braille (Grade 1)
   └─► Bharati Braille (Hindi Devanagari & Malayalam)
   ▼
-Sequential 6-Motor Tactile Queue (NodeMCUService.js)
+Sequential 6-Motor Tactile Queue (ESP32Service.js)
   ▼
-NodeMCU ESP8266 Wi-Fi REST Firmware (firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino)
+ESP32 Wi-Fi REST Firmware (firmware/TOUCH_ESP32/TOUCH_ESP32.ino)
   ├─► MOSFET Motor Drivers → 6 Vibration Motors (M1–M6)
-  ├─► Flex Sensors (Practice feedback & calibration)
+  ├─► 6 Native ADC1 Flex Sensors (Practice feedback & calibration)
   ├─► MPU6050 IMU (Accelerometer / Gyroscope / Orientation)
   └─► IR Proximity Sensor (Nearby presence indicator)
 ```
@@ -57,7 +57,7 @@ npm install
 cp .env.example .env
 ```
 Edit `TOUCH/frontend/.env`:
-- `VITE_NODEMCU_DEFAULT_IP=192.168.4.1`
+- `VITE_ESP32_DEFAULT_IP=192.168.4.1`
 - `VITE_API_URL=http://localhost:5000` (or your machine's LAN IP for phone access)
 - `VITE_DEFAULT_DEMO_MODE=true` (`false` to start in Physical Hardware Mode)
 - `VITE_FIREBASE_*`: Optional Firebase Web App credentials for cloud Email/Password and Google Sign-In. When left as placeholders, the app explicitly runs in **Local Demo Auth Mode**.
@@ -68,11 +68,10 @@ npm run dev
 ```
 
 ### 3. Hardware Integration
-See [HARDWARE_SETUP.md](./HARDWARE_SETUP.md) for wiring, MOSFET safety circuitry, pin definitions, and flashing `firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino`.
+See [HARDWARE_SETUP.md](./HARDWARE_SETUP.md) for wiring, MOSFET safety circuitry, pin definitions, and flashing `firmware/TOUCH_ESP32/TOUCH_ESP32.ino`.
 
 ## Troubleshooting
 - **AI or Speech returns 503 (`*_PROVIDER_NOT_CONFIGURED`)**: Add your API key to `TOUCH/backend/.env` and restart `backend/server.js`. For speech without a server key, use Chrome/Edge with **Browser Web Speech API**, or enable **Demo Mode** for sample demonstrations.
 - **Browser blocks microphone**: Ensure the app is served over `https://` or `http://localhost` (browsers restrict `getUserMedia` on plain `http://` LAN IPs).
-- **Hardware Mode cannot reach NodeMCU**: Verify your device is connected to the `TOUCH-Glove-AP` Wi-Fi network (or same LAN if using STA mode) and that the target IP in **Glove Connection** matches the Serial Monitor IP.
+- **Hardware Mode cannot reach ESP32**: Verify your device is connected to the `TOUCH-Glove-AP` Wi-Fi network (or same LAN if using STA mode) and that the target IP in **Glove Connection** matches the Serial Monitor IP.
 - **MongoDB connection warning on startup**: The backend automatically uses JSON file fallback in `TOUCH/backend/data/` if MongoDB Atlas/local MongoDB is unreachable.
-

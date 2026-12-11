@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import fingerBrailleService, { FINGER_MAPPING } from '../services/FingerBrailleService';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import BrailleDotDisplay from '../components/BrailleDotDisplay';
 import {
   GraduationCap,
@@ -42,7 +42,7 @@ const FingerBrailleTrainingScreen = () => {
 
   const handleDemonstrateOnGlove = async () => {
     setMotorNotice(`Vibrating pattern for "${lesson.char}" on glove...`);
-    const res = await nodeMCUService.sendBraillePattern(lesson.pattern, userProfile.vibrationDurationMs || 1200);
+    const res = await esp32Service.sendBraillePattern(lesson.pattern, userProfile.vibrationDurationMs || 1200);
     setMotorNotice(
       res.success
         ? `Sent "${lesson.char}" (${lesson.dots.join(', ')}) to 6 vibration motors (${res.mode}).`

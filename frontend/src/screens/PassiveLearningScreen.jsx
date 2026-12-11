@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import fingerBrailleService from '../services/FingerBrailleService';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import BrailleDotDisplay from '../components/BrailleDotDisplay';
 import FingerHandMap from '../components/FingerHandMap';
 import { Layers, Play, Pause, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -21,7 +21,7 @@ const PassiveLearningScreen = () => {
   useEffect(() => {
     let timer;
     if (isPlaying && lesson) {
-      nodeMCUService.sendBraillePattern(lesson.pattern, Math.min(playbackSpeed - 200, 1200));
+      esp32Service.sendBraillePattern(lesson.pattern, Math.min(playbackSpeed - 200, 1200));
       timer = setTimeout(() => {
         setCurrentCharIdx((prev) => (prev + 1) % lessons.length);
       }, playbackSpeed);
@@ -31,13 +31,13 @@ const PassiveLearningScreen = () => {
 
   useEffect(() => {
     return () => {
-      nodeMCUService.stopAllMotors();
+      esp32Service.stopAllMotors();
     };
   }, []);
 
   const handleManualRepeat = () => {
     if (lesson) {
-      nodeMCUService.sendBraillePattern(lesson.pattern, userProfile.vibrationDurationMs || 1200);
+      esp32Service.sendBraillePattern(lesson.pattern, userProfile.vibrationDurationMs || 1200);
     }
   };
 

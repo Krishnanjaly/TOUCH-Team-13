@@ -4,7 +4,7 @@
 Running `npm test` inside `TOUCH/backend` (`node --test ../tests`) executes **16 automated tests** (all 16 currently pass):
 - `tests/braille.test.mjs`: English Grade 1, Hindi Bharati, Malayalam Bharati, matras, halant placement, nukta, chillu, numerals, unsupported character rejection.
 - `tests/services.test.mjs`: Language detection, output language enforcement, flex calibration, normalization, and `<6` sensor-to-finger mapping.
-- `tests/nodemcu.test.mjs`: Hardware-mode REST client & sequential playback (using mocked `fetch`).
+- `tests/esp32.test.mjs`: Hardware-mode REST client & sequential playback (using mocked `fetch`).
 - `tests/backend.test.mjs`: Express routes, `503` unconfigured provider honesty, mocked OpenAI/Gemini parsing, and `userId` isolation (using `DISABLE_MONGODB=true` JSON fallback).
 
 ## 2. Expanded Testing Strategy Across All Layers
@@ -24,10 +24,10 @@ Running `npm test` inside `TOUCH/backend` (`node --test ../tests`) executes **16
 - Run `backend.test.mjs` against both JSON fallback and a live test MongoDB database (`touch_db_test`), verifying unique indexes, token verification, and concurrent `POST /api/learning/practice` updates.
 
 ### D. Embedded Firmware & Hardware Bench Tests
-- Compile `TOUCH_NodeMCU.ino` in Arduino IDE with strict warnings enabled.
+- Compile `TOUCH_ESP32.ino` in Arduino IDE with strict warnings enabled.
 - Verify MOSFET gate voltage (`3.3V` ON / `0V` OFF), boot behavior (all motors remain OFF during reset/flash), watchdog recovery (simulate dropped Wi-Fi during motor pulse), MPU6050 I2C scan (`0x68`), flex ADC range (`0..1023`), and IR trigger response.
 
 ### E. Three-Mode End-to-End Acceptance Tests
 1. **Demo Mode:** Zero external keys/hardware; all simulated steps clearly labeled `Demo / Simulated`.
 2. **Software Integration Mode:** Real mic + Speaker Extraction + STT + Same-Language LLM + MongoDB + virtual glove output.
-3. **Hardware Mode:** Full physical pipeline delivering readable 6-dot Finger Braille vibrations on the ESP8266 glove.
+3. **Hardware Mode:** Full physical pipeline delivering readable 6-dot Finger Braille vibrations on the ESP32 glove.

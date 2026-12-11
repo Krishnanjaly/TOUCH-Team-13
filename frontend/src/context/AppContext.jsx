@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import languageService from '../services/LanguageService';
 import brailleService from '../services/BrailleService';
 import fingerBrailleService from '../services/FingerBrailleService';
@@ -41,33 +41,33 @@ export const AppProvider = ({ children }) => {
 
   const [currentScreen, setCurrentScreen] = useState('landing');
   const [screenParams, setScreenParams] = useState({});
-  const [demoMode, setDemoModeState] = useState(nodeMCUService.demoMode);
+  const [demoMode, setDemoModeState] = useState(esp32Service.demoMode);
   const [backendStatus, setBackendStatus] = useState({ reachable: null, database: null, providers: null });
 
   const [userProfile, setUserProfile] = useState(() => getDefaultProfile(null));
   const [learningStats, setLearningStats] = useState(() => getDefaultLearningStats());
 
   const [deviceState, setDeviceState] = useState({
-    connected: nodeMCUService.connected,
-    demoMode: nodeMCUService.demoMode,
-    ipAddress: nodeMCUService.ipAddress,
-    signalStrength: nodeMCUService.signalStrength,
-    batteryLevel: nodeMCUService.batteryLevel,
-    irPersonDetected: nodeMCUService.irPersonDetected,
-    irDistanceCm: nodeMCUService.irDistanceCm,
-    motorsStatus: [...nodeMCUService.motorsStatus],
-    flexSensors: [...nodeMCUService.flexSensors],
-    rawFlexSensors: [...nodeMCUService.rawFlexSensors],
-    mpu6050: { ...nodeMCUService.mpu6050 },
+    connected: esp32Service.connected,
+    demoMode: esp32Service.demoMode,
+    ipAddress: esp32Service.ipAddress,
+    signalStrength: esp32Service.signalStrength,
+    batteryLevel: esp32Service.batteryLevel,
+    irPersonDetected: esp32Service.irPersonDetected,
+    irDistanceCm: esp32Service.irDistanceCm,
+    motorsStatus: [...esp32Service.motorsStatus],
+    flexSensors: [...esp32Service.flexSensors],
+    rawFlexSensors: [...esp32Service.rawFlexSensors],
+    mpu6050: { ...esp32Service.mpu6050 },
     lastError: null,
   });
 
   const [lastPracticeResult, setLastPracticeResult] = useState(null);
   const [communicationHistory, setCommunicationHistory] = useState([]);
 
-  // Subscribe to NodeMCU hardware/demo state
+  // Subscribe to ESP32 hardware/demo state
   useEffect(() => {
-    const unsubscribe = nodeMCUService.subscribe((state) => {
+    const unsubscribe = esp32Service.subscribe((state) => {
       setDeviceState((prev) => ({ ...prev, ...state }));
     });
     return unsubscribe;
@@ -168,7 +168,7 @@ export const AppProvider = ({ children }) => {
 
       if (devRes.status === 'fulfilled' && devRes.value?.device) {
         const dev = devRes.value.device;
-        if (dev.ipAddress) nodeMCUService.setIpAddress(dev.ipAddress);
+        if (dev.ipAddress) esp32Service.setIpAddress(dev.ipAddress);
         if (Array.isArray(dev.sensorMapping)) fingerBrailleService.setSensorMapping(dev.sensorMapping);
         if (dev.flexCalibration) fingerBrailleService.setCalibration(dev.flexCalibration);
       }
@@ -189,7 +189,7 @@ export const AppProvider = ({ children }) => {
 
   const toggleDemoMode = (enabled) => {
     setDemoModeState(enabled);
-    nodeMCUService.setDemoMode(enabled);
+    esp32Service.setDemoMode(enabled);
   };
 
   const updateUserProfile = async (newProfile) => {

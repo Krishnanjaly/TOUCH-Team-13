@@ -1,23 +1,23 @@
 /**
- * NodeMCUService.js
+ * ESP32Service.js
  *
- * Wi-Fi REST communication service for TOUCH Glove (NodeMCU ESP8266).
+ * Wi-Fi REST communication service for TOUCH Glove (ESP32).
  * Also manages the sequential 6-motor tactile playback queue with pause, resume,
  * replay, next/prev, stop, and concurrency locking.
  * Supports optional Demo Simulation Mode without pretending hardware is connected.
  */
 
-class NodeMCUService {
+class ESP32Service {
   constructor() {
     const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
     this.demoMode = env.VITE_DEFAULT_DEMO_MODE !== 'false';
-    this.ipAddress = env.VITE_NODEMCU_DEFAULT_IP || '192.168.4.1';
+    this.ipAddress = env.VITE_ESP32_DEFAULT_IP || '192.168.4.1';
     this.connected = this.demoMode;
     this.signalStrength = -45;
     this.batteryLevel = 88;
     this.motorsStatus = [false, false, false, false, false, false];
     this.flexSensors = [0.08, 0.05, 0.07, 0.1, 0.06, 0.09];
-    this.rawFlexSensors = [82, 51, 72, 102, 61, 92];
+    this.rawFlexSensors = [328, 205, 287, 410, 246, 369];
     this.mpu6050 = {
       available: false,
       accel: { x: 0, y: 0, z: 9.81 },
@@ -82,7 +82,7 @@ class NodeMCUService {
         signal: AbortSignal.timeout(3500),
       });
       if (!response.ok) {
-        throw new Error(`NodeMCU returned HTTP ${response.status}`);
+        throw new Error(`ESP32 returned HTTP ${response.status}`);
       }
       const data = await response.json();
       this.connected = true;
@@ -92,7 +92,7 @@ class NodeMCUService {
         this.motorsStatus = data.motors.map(Boolean);
       }
       this.notifyListeners();
-      return { success: true, mode: 'hardware', data, message: `Connected to NodeMCU at ${this.ipAddress}` };
+      return { success: true, mode: 'hardware', data, message: `Connected to ESP32 at ${this.ipAddress}` };
     } catch (err) {
       this.connected = false;
       this.lastError = err.message || 'Connection failed';
@@ -349,7 +349,7 @@ class NodeMCUService {
     this.flexSensors = pattern.map((isFlexed) =>
       isFlexed ? Number((0.86 + Math.random() * 0.1).toFixed(2)) : Number((0.06 + Math.random() * 0.06).toFixed(2))
     );
-    this.rawFlexSensors = this.flexSensors.map((v) => Math.round(v * 1023));
+    this.rawFlexSensors = this.flexSensors.map((v) => Math.round(v * 4095));
     this.notifyListeners();
     return [...this.flexSensors];
   }
@@ -377,7 +377,6 @@ class NodeMCUService {
       return { success: false, error: 'No Braille cells to play.' };
     }
 
-    // Cancel any active sequence to prevent simultaneous motor commands
     const token = this.sequenceState.runToken + 1;
     const startIndex = Math.max(0, Math.min(cells.length - 1, Number(options.startIndex) || 0));
     const speed = Math.max(0.4, Math.min(2.5, Number(options.speedMultiplier) || 1.0));
@@ -398,7 +397,6 @@ class NodeMCUService {
     this._notifySequence();
 
     for (let i = startIndex; i < cells.length; i++) {
-      // Wait while paused
       while (this.sequenceState.isPaused && this.sequenceState.runToken === token) {
         await new Promise((r) => setTimeout(r, 100));
       }
@@ -413,7 +411,6 @@ class NodeMCUService {
       this._notifySequence();
       if (options.onCellChange) options.onCellChange(i, cell);
 
-      // Space cells pause briefly with motors off
       const isSpace = cell.role === 'space' || cell.pattern.every((d) => d === 0);
       if (!isSpace) {
         const res = await this.sendBraillePattern(cell.pattern, effectiveDuration);
@@ -434,7 +431,6 @@ class NodeMCUService {
         return { success: false, stopped: true };
       }
 
-      // Inter-character tactile gap
       await new Promise((r) => setTimeout(r, effectivePause));
     }
 
@@ -508,5 +504,5 @@ class NodeMCUService {
   }
 }
 
-export const nodeMCUService = new NodeMCUService();
-export default nodeMCUService;
+export const esp32Service = new ESP32Service();
+export default esp32Service;

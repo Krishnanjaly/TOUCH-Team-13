@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import { ConnectionStatusBadge } from '../components/StatusBadge';
 import {
   Wifi,
@@ -28,8 +28,8 @@ const GloveConnectionScreen = () => {
   const handleConnect = async () => {
     setIsScanning(true);
     setTestResult(null);
-    nodeMCUService.setIpAddress(ipInput);
-    const res = await nodeMCUService.connect();
+    esp32Service.setIpAddress(ipInput);
+    const res = await esp32Service.connect();
     setIsScanning(false);
     setTestResult(res);
 
@@ -41,7 +41,7 @@ const GloveConnectionScreen = () => {
   };
 
   const handleDisconnect = async () => {
-    await nodeMCUService.disconnect();
+    await esp32Service.disconnect();
     setTestResult({ success: true, message: 'Disconnected from TOUCH Glove' });
     await registerDevice({
       ipAddress: ipInput,
@@ -52,14 +52,14 @@ const GloveConnectionScreen = () => {
 
   const handleTestPing = async () => {
     setIsScanning(true);
-    nodeMCUService.setIpAddress(ipInput);
-    const status = await nodeMCUService.getDeviceStatus();
+    esp32Service.setIpAddress(ipInput);
+    const status = await esp32Service.getDeviceStatus();
     setIsScanning(false);
     setTestResult({
       success: status.connected,
       message: status.connected
-        ? `NodeMCU Ping OK (${status.demoMode ? 'Demo' : 'Hardware'})! Signal: ${status.signalStrength ?? 'N/A'} dBm${status.batteryLevel !== null && status.batteryLevel !== undefined ? `, Battery: ${status.batteryLevel}%` : ''}`
-        : `NodeMCU ping failed: ${status.error || 'Check Wi-Fi connection and ESP8266 IP.'}`,
+        ? `ESP32 Ping OK (${status.demoMode ? 'Demo' : 'Hardware'})! Signal: ${status.signalStrength ?? 'N/A'} dBm${status.batteryLevel !== null && status.batteryLevel !== undefined ? `, Battery: ${status.batteryLevel}%` : ''}`
+        : `ESP32 ping failed: ${status.error || 'Check Wi-Fi connection and ESP32 IP.'}`,
     });
   };
 
@@ -68,10 +68,10 @@ const GloveConnectionScreen = () => {
       <div className="space-y-1">
         <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
           <Wifi className="w-6 h-6 text-cyan-400" />
-          <span>Glove NodeMCU Wi-Fi Connection</span>
+          <span>Glove ESP32 Wi-Fi Connection</span>
         </h2>
         <p className="text-xs text-slate-400">
-          Hardware Communication Layer • NodeMCU ESP8266 Wi-Fi REST API
+          Hardware Communication Layer • ESP32 Wi-Fi REST API
         </p>
       </div>
 
@@ -89,7 +89,7 @@ const GloveConnectionScreen = () => {
           </div>
           <ArrowRight className="w-4 h-4 text-slate-500 rotate-90 sm:rotate-0" />
           <div className="p-3 rounded-2xl bg-indigo-950/80 border border-indigo-800 text-indigo-300 w-full sm:w-auto flex-1">
-            NodeMCU ESP8266
+            ESP32 Controller
           </div>
           <ArrowRight className="w-4 h-4 text-slate-500 rotate-90 sm:rotate-0" />
           <div className="p-3 rounded-2xl bg-purple-950/80 border border-purple-800 text-purple-300 w-full sm:w-auto flex-1">
@@ -117,7 +117,7 @@ const GloveConnectionScreen = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-              NodeMCU Target IP Address
+              ESP32 Target IP Address
             </label>
             <input
               type="text"
@@ -145,7 +145,7 @@ const GloveConnectionScreen = () => {
                     : 'bg-emerald-950/70 border-emerald-600 text-emerald-300'
                 }`}
               >
-                {demoMode ? '✨ Demo Simulation Mode ON' : '🔌 Physical ESP8266 Hardware Mode'}
+                {demoMode ? '✨ Demo Simulation Mode ON' : '🔌 Physical ESP32 Hardware Mode'}
               </button>
             </div>
           </div>
@@ -203,10 +203,10 @@ const GloveConnectionScreen = () => {
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
             <Server className="w-4 h-4 text-indigo-400" />
-            <span>NodeMCU ESP8266 REST API Contract</span>
+            <span>ESP32 Wi-Fi REST API Contract</span>
           </h3>
           <span className="text-[10px] font-mono bg-slate-800 text-slate-400 px-2 py-0.5 rounded">
-            firmware/TOUCH_NodeMCU.ino
+            firmware/TOUCH_ESP32.ino
           </span>
         </div>
 
@@ -255,7 +255,7 @@ const GloveConnectionScreen = () => {
                 <td className="p-3 font-bold text-blue-400">POST</td>
                 <td className="p-3 text-cyan-300">/config</td>
                 <td className="p-3 text-slate-400">{`{ "defaultDurationMs": 1200, "intensity": "High" }`}</td>
-                <td className="p-3 text-slate-200">Update ESP8266 duration & PWM intensity</td>
+                <td className="p-3 text-slate-200">Update ESP32 duration & PWM intensity</td>
               </tr>
             </tbody>
           </table>

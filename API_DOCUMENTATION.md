@@ -58,7 +58,7 @@ Tracks actual practice attempts, mastered characters, completed lessons, and rol
 - **Practice Request**: `{ "character": "A", "lessonId": "en_A", "language": "en", "accuracy": 100, "isFullyCorrect": true, "source": "hardware-flex" }`
 
 ### `GET /api/device/status` & `POST /api/device/register`
-Persists user's NodeMCU IP, mode (`demo` | `hardware`), sensor channel mapping, and flex calibration.
+Persists user's ESP32 IP, mode (`demo` | `hardware`), sensor channel mapping, and flex calibration.
 
 ### `GET /api/communication/sessions` & `POST /api/communication/sessions`
 Saves and retrieves completed end-to-end communication sessions.
@@ -68,7 +68,7 @@ Reads or appends user-scoped activity logs.
 
 ---
 
-## 2. NodeMCU ESP8266 REST API (`http://192.168.4.1`)
+## 2. ESP32 REST API (`http://192.168.4.1`)
 
 ### `GET /status`
 Returns connection state, Wi-Fi RSSI, battery (if monitored), MPU6050 availability, and motor states `[bool x 6]`.
@@ -89,4 +89,3 @@ Immediately sets all 6 motor pins `LOW`.
 
 ### `POST /config`
 - **Request**: `{ "defaultDurationMs": 1200, "intensity": "High" }` (`Low` | `Medium` | `High`).
-

@@ -305,7 +305,7 @@ const LoginScreen = () => {
           </div>
 
           <p className="text-center text-[11px] text-slate-600 font-mono">
-            TOUCH – Tactile Output Using Contextual Hand Braille • NodeMCU Wi-Fi System
+            TOUCH – Tactile Output Using Contextual Hand Braille • ESP32 Wi-Fi System
           </p>
         </div>
       </div>

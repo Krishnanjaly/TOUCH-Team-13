@@ -5,8 +5,8 @@ Work is ordered by technical dependencies (fixing core setup & constraints first
 ---
 
 ### Phase 1 – Fix Existing Code, Environment & UI Bugs
-- **Objectives:** Fix Tailwind JIT class purging, add missing `favicon.svg`, align `frontend/.env` API URL, fix unsafe ESP8266 mux pins in `config.h`, and remove forced translation defaults.
-- **Files to Create/Modify:** `frontend/src/screens/LandingPage.jsx`, `frontend/public/favicon.svg`, `frontend/.env`, `firmware/TOUCH_NodeMCU/config.h`, `frontend/src/App.jsx` (lazy loading).
+- **Objectives:** Fix Tailwind JIT class purging, add missing `favicon.svg`, align `frontend/.env` API URL, fix unsafe ESP32 mux pins in `config.h`, and remove forced translation defaults.
+- **Files to Create/Modify:** `frontend/src/screens/LandingPage.jsx`, `frontend/public/favicon.svg`, `frontend/.env`, `firmware/TOUCH_ESP32/config.h`, `frontend/src/App.jsx` (lazy loading).
 - **Dependencies:** None (baseline cleanup).
 - **Implementation Steps:** Replace dynamic Tailwind class strings with static maps; create SVG icon; move `MUX_S1_PIN`/`MUX_S2_PIN` off `GPIO 9`/`10` (use I2C expander or safe GPIOs); configure `VITE_API_URL` cleanly.
 - **Expected Output:** Clean `vite build` with zero missing assets and properly styled landing cards.
@@ -49,18 +49,18 @@ Work is ordered by technical dependencies (fixing core setup & constraints first
 - **Testing Procedure:** Run `node --test tests/braille.test.mjs`.
 - **Completion Criteria:** All character, matra, halant, chillu, numeral, and punctuation assertions pass.
 
-### Phase 6 – Complete NodeMCU ESP8266 Compilation & Wi-Fi Communication
-- **Objectives:** Compile, flash, and verify NodeMCU ESP8266 firmware over Wi-Fi AP/STA with the web app.
-- **Files to Create/Modify:** `firmware/TOUCH_NodeMCU/config.h`, `firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino`, `frontend/src/services/NodeMCUService.js`.
-- **Dependencies:** Phase 1; physical NodeMCU ESP8266 + Arduino IDE.
-- **Implementation Steps:** Install ESP8266 board package + `ArduinoJson`, flash firmware, test `/status`, `/braille`, `/motor/test`, `/motor/stop`, `/config` via `curl` and `GloveConnectionScreen`.
+### Phase 6 – Complete ESP32 Compilation & Wi-Fi Communication
+- **Objectives:** Compile, flash, and verify ESP32 firmware over Wi-Fi AP/STA with the web app.
+- **Files to Create/Modify:** `firmware/TOUCH_ESP32/config.h`, `firmware/TOUCH_ESP32/TOUCH_ESP32.ino`, `frontend/src/services/ESP32Service.js`.
+- **Dependencies:** Phase 1; physical ESP32 + Arduino IDE.
+- **Implementation Steps:** Install ESP32 board package + `ArduinoJson`, flash firmware, test `/status`, `/braille`, `/motor/test`, `/motor/stop`, `/config` via `curl` and `GloveConnectionScreen`.
 - **Expected Output:** Reliable Wi-Fi connection and `<100 ms` REST round-trip in Hardware Mode.
 - **Testing Procedure:** Connect laptop/phone to `TOUCH-Glove-AP` (`192.168.4.1`) and run Hardware Mode connection & ping diagnostics.
 - **Completion Criteria:** Zero timeouts, valid CORS responses, and verified fail-safe motor shutoff.
 
 ### Phase 7 – Implement & Validate Six-Motor Finger Braille Output
 - **Objectives:** Assemble and test the 6× MOSFET motor driver circuit and verify sequential tactile playback on all 6 fingers.
-- **Files to Create/Modify:** `firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino`, `HARDWARE_SETUP.md`.
+- **Files to Create/Modify:** `firmware/TOUCH_ESP32/TOUCH_ESP32.ino`, `HARDWARE_SETUP.md`.
 - **Dependencies:** Phase 6; 6 coin vibration motors, 6 MOSFETs, resistors, flyback diodes, Li-ion power + regulator.
 - **Implementation Steps:** Build 6-channel MOSFET driver stage; verify boot safety (`LOW` at reset); test individual M1–M6 pulses and full-message pause/resume/replay/stop sequences.
 - **Expected Output:** Crisp, non-overlapping 6-dot tactile vibrations mapped to Left/Right Index, Middle, and Ring fingers.
@@ -69,7 +69,7 @@ Work is ordered by technical dependencies (fixing core setup & constraints first
 
 ### Phase 8 – Integrate Flex Sensors, MPU6050, IR Proximity & Battery Monitoring
 - **Objectives:** Wire and validate physical flex sensors (via multiplexer if >1), MPU6050 IMU, IR proximity sensor, and Li-ion battery voltage divider.
-- **Files to Create/Modify:** `firmware/TOUCH_NodeMCU/config.h`, `firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino`, `frontend/src/screens/DeviceSettingsScreen.jsx`, `frontend/src/screens/PracticeModeScreen.jsx`.
+- **Files to Create/Modify:** `firmware/TOUCH_ESP32/config.h`, `firmware/TOUCH_ESP32/TOUCH_ESP32.ino`, `frontend/src/screens/DeviceSettingsScreen.jsx`, `frontend/src/screens/PracticeModeScreen.jsx`.
 - **Dependencies:** Phase 6; physical sensors & optional `CD74HC4051` / `ADS1115`.
 - **Implementation Steps:** Replace unsafe mux pins (`GPIO 9/10`), implement calibrated ADC battery percentage reading, wire MPU6050 (`D3/D4`), wire IR sensor, and calibrate flex thresholds in `DeviceSettingsScreen`.
 - **Expected Output:** Live flex, accel/gyro, IR proximity, and battery telemetry updating in the UI.
@@ -86,7 +86,7 @@ Work is ordered by technical dependencies (fixing core setup & constraints first
 - **Completion Criteria:** Zero cross-user leakage and full cloud persistence.
 
 ### Phase 10 – Complete End-to-End Integration
-- **Objectives:** Connect Audio Capture → Speaker Extraction → STT → Same-Language AI Simplification → Bharati/English Braille → ESP8266 6-Motor Glove in `CommunicationScreen`.
+- **Objectives:** Connect Audio Capture → Speaker Extraction → STT → Same-Language AI Simplification → Bharati/English Braille → ESP32 6-Motor Glove in `CommunicationScreen`.
 - **Files to Create/Modify:** `frontend/src/screens/CommunicationScreen.jsx`, `frontend/src/screens/HomeScreen.jsx`.
 - **Dependencies:** Phases 2–9.
 - **Implementation Steps:** Wire speaker-extraction toggle & audio upload into `CommunicationScreen`, lock simplified output to speaker's language, verify end-to-end latency and error recovery.

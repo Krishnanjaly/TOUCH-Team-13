@@ -11,9 +11,9 @@
 3. [03_technology_stack.md](./03_technology_stack.md) — Verified technology stack, versions, and missing runtime dependencies
 4. [04_file_by_file_analysis.md](./04_file_by_file_analysis.md) — Detailed file-by-file analysis of every source, config, firmware, and test file
 5. [05_existing_system_architecture.md](./05_existing_system_architecture.md) — Reconstructed existing architecture with Mermaid diagrams (System, Data Flow, Component, Hardware, Module Dependencies)
-6. [06_database_and_api_documentation.md](./06_database_and_api_documentation.md) — Database schemas, JSON fallback, backend REST APIs, and NodeMCU REST APIs
+6. [06_database_and_api_documentation.md](./06_database_and_api_documentation.md) — Database schemas, JSON fallback, backend REST APIs, and ESP32 REST APIs
 7. [07_ai_ml_speech_report.md](./07_ai_ml_speech_report.md) — Audit of Speech-to-Text, speaker extraction, noise reduction, language detection, AI simplification, and Bharati Braille
-8. [08_hardware_implementation_report.md](./08_hardware_implementation_report.md) — Audit of NodeMCU ESP8266 firmware, motors, MOSFET drivers, flex sensors, MPU6050, IR sensor, and power/safety
+8. [08_hardware_implementation_report.md](./08_hardware_implementation_report.md) — Audit of ESP32 firmware, motors, MOSFET drivers, flex sensors, MPU6050, IR sensor, and power/safety
 9. [09_ui_ux_implementation_report.md](./09_ui_ux_implementation_report.md) — Screen-by-screen UI/UX, navigation, and component audit
 10. [10_feature_status_matrix.md](./10_feature_status_matrix.md) — Completed vs. incomplete feature matrix
 11. [11_bugs_and_technical_issues.md](./11_bugs_and_technical_issues.md) — Verified bugs, architectural mismatches, and limitations

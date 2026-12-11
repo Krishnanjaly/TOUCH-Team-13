@@ -4,7 +4,7 @@ import { Info, Sparkles, Cpu, Layers, Code2, Heart } from 'lucide-react';
 const AboutScreen = () => {
   const TECH_STACK = [
     { name: 'React 18 + Vite + Tailwind', cat: 'Responsive Web App' },
-    { name: 'NodeMCU (ESP8266)', cat: 'Hardware Microcontroller' },
+    { name: 'ESP32 Microcontroller', cat: 'Hardware Microcontroller' },
     { name: 'Wi-Fi REST Endpoints', cat: 'Network Layer (HTTP JSON)' },
     { name: '6 Micro Vibration Motors', cat: 'Tactile Output (MOSFET Driver)' },
     { name: 'Flex Sensors + MPU6050', cat: 'Finger & Orientation Input' },
@@ -60,7 +60,7 @@ const AboutScreen = () => {
           <span>Project Purpose & Assistive Technology Impact</span>
         </h3>
         <p className="text-xs text-slate-300 leading-relaxed">
-          Communication for deafblind individuals often relies heavily on human interpreters who manually perform tactile signing or Finger Braille on the user's hand. TOUCH automates this process by integrating speech recognition, AI contextual text simplification, Bharati Braille encoding, and a NodeMCU-controlled 6-motor tactile glove, offering deafblind individuals greater independence in public and private environments.
+          Communication for deafblind individuals often relies heavily on human interpreters who manually perform tactile signing or Finger Braille on the user's hand. TOUCH automates this process by integrating speech recognition, AI contextual text simplification, Bharati Braille encoding, and an ESP32-controlled 6-motor tactile glove, offering deafblind individuals greater independence in public and private environments.
         </p>
       </div>
 

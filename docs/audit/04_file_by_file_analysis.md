@@ -6,7 +6,7 @@
 | `.gitignore` | Ignores `node_modules/`, `dist/`, `.env*`, logs, and `backend/data/*.json` | Complete |
 | `README.md` | Setup guide, architecture overview, and troubleshooting | Needs update once speaker extraction & same-language simplification rules are finalized |
 | `HARDWARE_SETUP.md` | Component list, pin table, MOSFET wiring schematic, and Arduino upload steps | Reflects current `config.h`; needs update for mux pins & battery divider |
-| `API_DOCUMENTATION.md` | Documents Backend & NodeMCU endpoints | Matches current code on disk |
+| `API_DOCUMENTATION.md` | Documents Backend & ESP32 endpoints | Matches current code on disk |
 | `TESTING.md` | Documents automated tests and Demo/Software/Hardware modes | Matches current code on disk |
 
 ## Shared Engine (`TOUCH/shared/`)
@@ -25,16 +25,16 @@
 | `backend/services/aiProvider.js` | Sends simplification prompt to Gemini, Groq, OpenAI, or custom endpoint | **Mismatch:** System prompt currently instructs translation into `targetLanguage` rather than enforcing same-language simplification |
 | `backend/services/storage.js` | Defines 5 Mongoose models (`UserProfile`, `SessionLog`, `LearningProgress`, `DeviceRegistration`, `CommunicationSession`) and per-`userId` JSON file fallback in `backend/data/` | Functional in JSON fallback mode; MongoDB path untested against live Atlas cluster in sandbox |
 
-## Firmware (`TOUCH/firmware/TOUCH_NodeMCU/`)
+## Firmware (`TOUCH/firmware/TOUCH_ESP32/`)
 | File | Purpose & Behavior | Status / Observations |
 |---|---|---|
-| `firmware/TOUCH_NodeMCU/config.h` | Defines Wi-Fi AP/STA credentials, 6 motor pins (`GPIO 5, 4, 14, 12, 13, 16`), MPU6050 I2C (`GPIO 0, 2`), IR (`GPIO 3`), `A0` flex ADC, and safety timeouts (`MAX_VIBRATION_MS=5000`) | **Issue:** When `USE_FLEX_MUX` is enabled, `MUX_S1_PIN` (`9`) and `MUX_S2_PIN` (`10`) touch ESP8266 flash pins; `BATTERY_MONITOR_PIN` is `-1` |
-| `firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino` | Implements HTTP server (`/status`, `/braille`, `/sensors`, `/motor/test`, `/motor/stop`, `/config`), CORS headers, non-blocking `millis()` motor watchdog, raw `Wire` MPU6050 reads, flex ADC reads, and IR digital read | Written, **not compiled or hardware-tested**; M6 (`GPIO 16`) lacks hardware PWM |
+| `firmware/TOUCH_ESP32/config.h` | Defines Wi-Fi AP/STA credentials, 6 motor pins (`GPIO 5, 4, 14, 12, 13, 16`), MPU6050 I2C (`GPIO 0, 2`), IR (`GPIO 3`), `A0` flex ADC, and safety timeouts (`MAX_VIBRATION_MS=5000`) | **Issue:** When `USE_FLEX_MUX` is enabled, `MUX_S1_PIN` (`9`) and `MUX_S2_PIN` (`10`) touch ESP32 flash pins; `BATTERY_MONITOR_PIN` is `-1` |
+| `firmware/TOUCH_ESP32/TOUCH_ESP32.ino` | Implements HTTP server (`/status`, `/braille`, `/sensors`, `/motor/test`, `/motor/stop`, `/config`), CORS headers, non-blocking `millis()` motor watchdog, raw `Wire` MPU6050 reads, flex ADC reads, and IR digital read | Written, **not compiled or hardware-tested**; M6 (`GPIO 16`) lacks hardware PWM |
 
 ## Frontend Core, Contexts & Components (`TOUCH/frontend/src/`)
 | File | Purpose & Behavior | Status / Observations |
 |---|---|---|
-| `frontend/.env` | Configures `VITE_NODEMCU_DEFAULT_IP`, `VITE_API_URL`, `VITE_DEFAULT_DEMO_MODE=true`, and placeholder `VITE_FIREBASE_*` keys | `VITE_API_URL` is hardcoded to a LAN IP (`10.133.156.103:5000`), and Firebase keys are placeholders |
+| `frontend/.env` | Configures `VITE_ESP32_DEFAULT_IP`, `VITE_API_URL`, `VITE_DEFAULT_DEMO_MODE=true`, and placeholder `VITE_FIREBASE_*` keys | `VITE_API_URL` is hardcoded to a LAN IP (`10.133.156.103:5000`), and Firebase keys are placeholders |
 | `frontend/index.html` | Loads Google Fonts (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`) and mounts `#root` | References `/favicon.svg` which does not exist |
 | `frontend/vite.config.js` | Port `3000`, `host: '0.0.0.0'`, `fs.allow: ['..']` for `shared/` | Functional |
 | `frontend/src/main.jsx` & `index.css` | React 18 StrictMode mount, Tailwind layers, `.glass-card`, `.glass-nav`, keyframe animations | Functional |
@@ -57,7 +57,7 @@
 | `BrailleService.js` | Wraps `shared/brailleEngine.mjs` | Functional |
 | `LanguageService.js` | Defines `INPUT_OPTIONS`, `SUPPORTED_OUTPUT_LANGUAGES`, and Unicode-range `detectLanguage()` | Restricts output to `en`/`hi`/`ml`; `detectLanguage` defaults Latin text to `'en'` |
 | `FingerBrailleService.js` | Multi-language curriculum (`en`, `hi`, `ml`), configurable `sensorMapping`, flex calibration/normalization, and `evaluatePattern()` | Functional; verified by tests |
-| `NodeMCUService.js` | Hardware HTTP client + Demo simulator + concurrency-locked `playBrailleSequence()` queue | Functional; verified against mocked HTTP |
+| `ESP32Service.js` | Hardware HTTP client + Demo simulator + concurrency-locked `playBrailleSequence()` queue | Functional; verified against mocked HTTP |
 
 ## Frontend Screens (`TOUCH/frontend/src/screens/`)
 | Screen | Purpose | Status / Observations |
@@ -71,8 +71,8 @@
 | `LiveSpeechScreen.jsx` | Dedicated speech capture screen with engine selector, permission/error banners, pause/resume/stop, editable transcript | Functional |
 | `MessageProcessingScreen.jsx` | Editable original & simplified textboxes, provider selector, retry & demo fallback | **Mismatch:** Allows independent target language selection (translation) |
 | `BrailleOutputScreen.jsx` | Encoded Unicode strip, unsupported char alert, cell slider, 6-dot & hand map, full-message Play/Pause/Resume/Replay/Stop + speed controls | Functional |
-| `GloveConnectionScreen.jsx` | NodeMCU IP input, Demo/Hardware toggle, Connect/Ping/Disconnect, REST table, backend registration | Functional |
-| `DeviceSettingsScreen.jsx` | 6-motor test buttons, Emergency Stop, IR proximity & MPU6050 display, flex calibration & channel mapping | Functional; hardware behavior untested on real ESP8266 |
+| `GloveConnectionScreen.jsx` | ESP32 IP input, Demo/Hardware toggle, Connect/Ping/Disconnect, REST table, backend registration | Functional |
+| `DeviceSettingsScreen.jsx` | 6-motor test buttons, Emergency Stop, IR proximity & MPU6050 display, flex calibration & channel mapping | Functional; hardware behavior untested on real ESP32 |
 | `FingerBrailleTrainingScreen.jsx` | EN/HI/ML lesson browser, glove demo pulse, mark learned, launch practice | Functional |
 | `PracticeModeScreen.jsx` | Language/character picker, tap or flex-sensor input, accuracy evaluation | Functional |
 | `PassiveLearningScreen.jsx` | Auto-play tactile demonstration at 1s/2s/3s intervals | Functional |
@@ -84,4 +84,4 @@
 | `HelpScreen.jsx` & `AboutScreen.jsx` | 13-step guide, finger mapping reference, tech stack summary | Static informational screens (`HelpScreen` still describes 13 steps & translation) |
 
 ## Tests (`TOUCH/tests/`)
-- `braille.test.mjs` (6 tests), `services.test.mjs` (3 tests), `nodemcu.test.mjs` (2 tests), `backend.test.mjs` (5 tests) — all 16 tests pass via `npm test` in `backend/` using in-process Express invocation and mocked upstream `fetch`.
+- `braille.test.mjs` (6 tests), `services.test.mjs` (3 tests), `esp32.test.mjs` (2 tests), `backend.test.mjs` (5 tests) — all 16 tests pass via `npm test` in `backend/` using in-process Express invocation and mocked upstream `fetch`.

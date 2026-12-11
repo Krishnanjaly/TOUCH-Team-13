@@ -33,7 +33,7 @@ const HomeScreen = () => {
               TOUCH Assistive System
             </span>
             <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-mono">
-              NodeMCU Wi-Fi
+              ESP32 Wi-Fi
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-100">
@@ -80,7 +80,7 @@ const HomeScreen = () => {
             COMMUNICATION
           </h3>
           <p className="text-xs text-slate-400 mt-1">
-            "Start receiving speech" • Auto mic capture, AI simplification, and NodeMCU 6-motor Braille output.
+            "Start receiving speech" • Auto mic capture, AI simplification, and ESP32 6-motor Braille output.
           </p>
         </button>
 
@@ -143,7 +143,7 @@ const HomeScreen = () => {
             DEVICE
           </h3>
           <p className="text-xs text-slate-400 mt-1">
-            "Manage TOUCH Glove" • Test 6 vibration motors, flex sensors, IR detection, and NodeMCU Wi-Fi status.
+            "Manage TOUCH Glove" • Test 6 vibration motors, flex sensors, IR detection, and ESP32 Wi-Fi status.
           </p>
         </button>
       </div>
@@ -184,7 +184,7 @@ const HomeScreen = () => {
             <div className="text-slate-400 font-medium mb-1">Glove Hardware Status</div>
             <div className="font-bold text-emerald-400 flex items-center gap-1.5 text-sm">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{deviceState.connected ? 'Connected (NodeMCU Wi-Fi)' : 'Disconnected'}</span>
+              <span>{deviceState.connected ? 'Connected (ESP32 Wi-Fi)' : 'Disconnected'}</span>
             </div>
           </div>
         </div>

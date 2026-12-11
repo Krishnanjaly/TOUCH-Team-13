@@ -25,7 +25,7 @@ import {
 
 const NAVIGATION_ITEMS = [
   { id: 'home', label: '1. Dashboard', icon: Home, category: 'Core' },
-  { id: 'glove_connection', label: '2. NodeMCU Glove Connect', icon: Wifi, category: 'Hardware' },
+  { id: 'glove_connection', label: '2. ESP32 Glove Connect', icon: Wifi, category: 'Hardware' },
   { id: 'communication', label: '3. Communication Pipeline', icon: Radio, category: 'Core' },
   { id: 'live_speech', label: '4. Live Speech Capture', icon: Mic, category: 'Speech & AI' },
   { id: 'message_processing', label: '5. AI Message Simplification', icon: FileText, category: 'Speech & AI' },
@@ -37,7 +37,7 @@ const NAVIGATION_ITEMS = [
   { id: 'learning_progress', label: '11. Learning Progress', icon: BarChart3, category: 'Finger Braille Training' },
   { id: 'language_settings', label: '12. Language Settings', icon: Globe, category: 'Settings' },
   { id: 'braille_settings', label: '13. Braille Settings', icon: Binary, category: 'Settings' },
-  { id: 'device_settings', label: '14. NodeMCU Device Diagnostics', icon: Cpu, category: 'Hardware' },
+  { id: 'device_settings', label: '14. ESP32 Device Diagnostics', icon: Cpu, category: 'Hardware' },
   { id: 'profile', label: '15. User Profile', icon: User, category: 'Account' },
   { id: 'help', label: '16. How To Use TOUCH', icon: HelpCircle, category: 'Information' },
   { id: 'about', label: '17. About TOUCH Project', icon: Info, category: 'Information' },
@@ -129,7 +129,7 @@ const Navigation = ({ isOpen, onClose, showDock = true }) => {
         {/* Drawer Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-900/40 text-center">
           <p className="text-xs text-slate-400 font-mono">
-            NodeMCU Wi-Fi Braille Glove • v1.0
+            ESP32 Wi-Fi Braille Glove • v1.0
           </p>
         </div>
       </aside>

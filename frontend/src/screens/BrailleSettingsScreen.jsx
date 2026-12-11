@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import brailleService from '../services/BrailleService';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import { FINGER_MAPPING } from '../services/FingerBrailleService';
 import { Binary, Sliders, Check, Save } from 'lucide-react';
 
@@ -34,7 +34,7 @@ const BrailleSettingsScreen = () => {
 
     brailleService.setBrailleSystem(payload.brailleSystem);
     await updateUserProfile(payload);
-    await nodeMCUService.updateDeviceConfig({
+    await esp32Service.updateDeviceConfig({
       defaultDurationMs: payload.vibrationDurationMs,
       intensity: payload.tactileIntensity,
     });

@@ -80,7 +80,7 @@ const learningProgressSchema = new mongoose.Schema({
 
 const deviceRegistrationSchema = new mongoose.Schema({
   userId: { type: String, required: true, unique: true, index: true },
-  deviceName: { type: String, default: 'TOUCH-Glove-ESP8266' },
+  deviceName: { type: String, default: 'TOUCH-Glove-ESP32' },
   ipAddress: { type: String, default: '192.168.4.1' },
   mode: { type: String, default: 'demo' },
   connected: { type: Boolean, default: false },
@@ -141,7 +141,7 @@ function defaultLearning(userId) {
 function defaultDevice(userId) {
   return {
     userId,
-    deviceName: 'TOUCH-Glove-ESP8266',
+    deviceName: 'TOUCH-Glove-ESP32',
     ipAddress: '192.168.4.1',
     mode: 'demo',
     connected: false,

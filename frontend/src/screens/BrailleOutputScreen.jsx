@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import brailleService from '../services/BrailleService';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import BrailleDotDisplay from '../components/BrailleDotDisplay';
 import FingerHandMap from '../components/FingerHandMap';
 import { LanguageBadge } from '../components/StatusBadge';
@@ -44,7 +44,7 @@ const BrailleOutputScreen = () => {
   const [transmissionError, setTransmissionError] = useState(null);
 
   useEffect(() => {
-    const unsub = nodeMCUService.subscribeSequence((snap) => {
+    const unsub = esp32Service.subscribeSequence((snap) => {
       setSeqState(snap);
       if (snap.isPlaying) {
         setCurrentCellIdx(snap.currentIndex);
@@ -52,7 +52,7 @@ const BrailleOutputScreen = () => {
     });
     return () => {
       unsub();
-      nodeMCUService.stopSequence();
+      esp32Service.stopSequence();
     };
   }, []);
 
@@ -85,7 +85,7 @@ const BrailleOutputScreen = () => {
     setTransmissionError(null);
     setTransmissionStatus('Playing tactile Braille sequence on 6 vibration motors...');
 
-    const res = await nodeMCUService.playBrailleSequence(brailleCells, {
+    const res = await esp32Service.playBrailleSequence(brailleCells, {
       startIndex: currentCellIdx >= brailleCells.length - 1 ? 0 : currentCellIdx,
       vibrationDurationMs,
       characterPauseMs,
@@ -115,7 +115,7 @@ const BrailleOutputScreen = () => {
     if (!brailleCells.length) return;
     setTransmissionError(null);
     const effectiveDur = Math.round(vibrationDurationMs / speedMultiplier);
-    const res = await nodeMCUService.sendBraillePattern(activeCell.pattern, effectiveDur);
+    const res = await esp32Service.sendBraillePattern(activeCell.pattern, effectiveDur);
     if (res.success) {
       setTransmissionStatus(
         `Replayed "${activeCell.char}" (Dots: ${activeCell.activeDots.join(', ') || 'Space'}) for ${effectiveDur} ms.`
@@ -127,22 +127,22 @@ const BrailleOutputScreen = () => {
 
   const handlePauseResume = () => {
     if (seqState.isPaused) {
-      nodeMCUService.resumeSequence();
+      esp32Service.resumeSequence();
       setTransmissionStatus('Resumed tactile playback.');
     } else {
-      nodeMCUService.pauseSequence();
+      esp32Service.pauseSequence();
       setTransmissionStatus('Paused tactile playback. Motors off.');
     }
   };
 
   const handleStop = async () => {
-    await nodeMCUService.stopSequence();
+    await esp32Service.stopSequence();
     setTransmissionStatus('Playback stopped. All motors off.');
   };
 
   const handleStep = async (nextIdx) => {
     if (seqState.isPlaying) {
-      await nodeMCUService.stopSequence();
+      await esp32Service.stopSequence();
     }
     setCurrentCellIdx(Math.max(0, Math.min(brailleCells.length - 1, nextIdx)));
   };

@@ -90,7 +90,7 @@ const FingerHandMap = ({ activePattern = [0,0,0,0,0,0], flexSensors = null, inte
           </p>
         </div>
         <span className="text-xs font-mono text-cyan-400 bg-cyan-950/80 border border-cyan-800/60 px-2.5 py-1 rounded-full">
-          NodeMCU Wi-Fi
+          ESP32 Wi-Fi
         </span>
       </div>
 

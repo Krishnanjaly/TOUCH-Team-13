@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import fingerBrailleService, { FINGER_MAPPING } from '../services/FingerBrailleService';
 import { ConnectionStatusBadge } from '../components/StatusBadge';
 import {
@@ -28,7 +28,7 @@ const DeviceSettingsScreen = () => {
 
   const refreshSensors = async () => {
     setPolling(true);
-    const res = await nodeMCUService.getSensorData();
+    const res = await esp32Service.getSensorData();
     setPolling(false);
     if (res.error) {
       setTestLog(`Sensor read failed: ${res.error}`);
@@ -36,7 +36,7 @@ const DeviceSettingsScreen = () => {
       setTestLog(
         res.demoMode
           ? 'Demo telemetry refreshed.'
-          : 'Live ESP8266 flex, MPU6050 & IR sensor telemetry refreshed.'
+          : 'Live ESP32 flex, MPU6050 & IR sensor telemetry refreshed.'
       );
     }
   };
@@ -48,7 +48,7 @@ const DeviceSettingsScreen = () => {
   const handleTestMotor = async (motorIdx) => {
     setTestingMotor(motorIdx);
     setTestLog(`Testing M${motorIdx + 1} (${FINGER_MAPPING[motorIdx].hand} ${FINGER_MAPPING[motorIdx].finger})...`);
-    const res = await nodeMCUService.testMotor(motorIdx, 1000);
+    const res = await esp32Service.testMotor(motorIdx, 1000);
     setTimeout(() => {
       setTestingMotor(null);
       setTestLog(
@@ -62,7 +62,7 @@ const DeviceSettingsScreen = () => {
   const handleTestAll = async () => {
     setTestingMotor('all');
     setTestLog('Testing ALL 6 vibration motors simultaneously...');
-    const res = await nodeMCUService.testAllMotors(1500);
+    const res = await esp32Service.testAllMotors(1500);
     setTimeout(() => {
       setTestingMotor(null);
       setTestLog(
@@ -75,12 +75,12 @@ const DeviceSettingsScreen = () => {
 
   const handleEmergencyStop = async () => {
     setTestingMotor(null);
-    const res = await nodeMCUService.stopAllMotors();
+    const res = await esp32Service.stopAllMotors();
     setTestLog(res.success ? 'All motors stopped immediately.' : `Stop command failed: ${res.error}`);
   };
 
   const handleCalibrateRelaxed = async () => {
-    const data = await nodeMCUService.getSensorData();
+    const data = await esp32Service.getSensorData();
     const raw = data.rawFlex || data.flexSensors || deviceState.rawFlexSensors;
     fingerBrailleService.calibrateRelaxed(raw);
     const cal = fingerBrailleService.getCalibration();
@@ -89,7 +89,7 @@ const DeviceSettingsScreen = () => {
   };
 
   const handleCalibrateFlexed = async () => {
-    const data = await nodeMCUService.getSensorData();
+    const data = await esp32Service.getSensorData();
     const raw = data.rawFlex || data.flexSensors || deviceState.rawFlexSensors;
     fingerBrailleService.calibrateFlexed(raw);
     const cal = fingerBrailleService.getCalibration();
@@ -118,7 +118,7 @@ const DeviceSettingsScreen = () => {
       <div className="space-y-1">
         <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
           <Cpu className="w-6 h-6 text-emerald-400" />
-          <span>NodeMCU Device Settings & Hardware Diagnostics</span>
+          <span>ESP32 Device Settings & Hardware Diagnostics</span>
         </h2>
         <p className="text-xs text-slate-400">
           6-motor testing, emergency stop, flex sensor calibration, MPU6050 orientation & IR proximity telemetry.
@@ -131,7 +131,7 @@ const DeviceSettingsScreen = () => {
           <div className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
             <span>TOUCH Glove Controller</span>
             <span className="text-xs font-mono bg-slate-950 text-cyan-400 border border-slate-800 px-2 py-0.5 rounded">
-              NodeMCU ESP8266
+              ESP32 Wi-Fi
             </span>
           </div>
           <div className="text-xs text-slate-400 font-mono">
@@ -245,7 +245,7 @@ const DeviceSettingsScreen = () => {
               {demoMode && (
                 <button
                   type="button"
-                  onClick={() => nodeMCUService.setSimulatedIRProximity(!deviceState.irPersonDetected)}
+                  onClick={() => esp32Service.setSimulatedIRProximity(!deviceState.irPersonDetected)}
                   className="text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300 cursor-pointer"
                 >
                   Toggle Sim
@@ -283,7 +283,7 @@ const DeviceSettingsScreen = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    nodeMCUService.setSimulatedMPU6050(
+                    esp32Service.setSimulatedMPU6050(
                       { x: 0.12, y: -0.08, z: 9.78 },
                       { x: 0.02, y: 0.01, z: -0.01 }
                     )

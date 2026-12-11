@@ -17,7 +17,7 @@
 | `LiveSpeechScreen.jsx` | Speech capture stage | Engine selector (`auto`, `webspeech`, `backend`, `demo`), start/pause/resume/stop/clear, error/consent states | Needs speaker selection / noise status when speaker extraction is added |
 | `MessageProcessingScreen.jsx` | AI simplification stage | Provider selector, editable Original & Simplified text, retry & demo fallback | **Mismatch:** Includes `Output Language` dropdown translating across languages |
 | `BrailleOutputScreen.jsx` | Tactile output player | Unicode strip, unsupported char alert, cell slider, 6-dot + hand map, Play/Pause/Resume/Replay/Stop, speed/duration/pause sliders | Functional |
-| `GloveConnectionScreen.jsx` | ESP8266 Wi-Fi setup | IP input, Demo/Hardware toggle, Connect/Ping/Disconnect, REST table, backend registration | Needs live hardware test |
+| `GloveConnectionScreen.jsx` | ESP32 Wi-Fi setup | IP input, Demo/Hardware toggle, Connect/Ping/Disconnect, REST table, backend registration | Needs live hardware test |
 | `DeviceSettingsScreen.jsx` | Hardware diagnostics | 6 motor test buttons, Stop All, IR/MPU6050 display, flex calibration & channel mapping | Needs live hardware test; no automatic sensor polling interval toggle |
 | `FingerBrailleTrainingScreen.jsx` | Lesson browser | EN/HI/ML tabs, 6-dot display, finger mapping, Feel on Glove, Mark Learned | Functional |
 | `PracticeModeScreen.jsx` | Interactive practice | Language/char picker, interactive finger tap, live/demo flex capture, evaluate | Functional |

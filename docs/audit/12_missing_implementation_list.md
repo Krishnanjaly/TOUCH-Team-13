@@ -8,7 +8,7 @@
 - **Chunked / Streaming Audio Transcription:** Current `backend-stt` path uploads audio only after clicking Stop.
 
 ## 2. Embedded & Hardware Missing Work
-- **Physical ESP8266 Compilation & Flashing:** `TOUCH_NodeMCU.ino` has not been compiled in Arduino IDE or verified on hardware.
+- **Physical ESP32 Compilation & Flashing:** `TOUCH_ESP32.ino` has not been compiled in Arduino IDE or verified on hardware.
 - **6× MOSFET Motor Driver Build & Bench Verification:** Schematic/BOM exists in `HARDWARE_SETUP.md`, but physical circuit assembly and oscilloscope/multimeter verification are missing.
 - **6-Channel Analog Multiplexer Pin Fix & Hardware:** Safe GPIO or I2C expander (`PCF8574`) addressing for `CD74HC4051` when >1 flex sensor is wired.
 - **Li-Ion Battery, TP4056 Charging/Protection & Voltage Regulator Wiring:** Hardware power subsystem and calibrated ADC battery divider logic (`BATTERY_MONITOR_PIN`) are not implemented.

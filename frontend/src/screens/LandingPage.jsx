@@ -256,8 +256,8 @@ const LandingPage = () => {
               },
               {
                 icon: Wifi,
-                title: 'NodeMCU Wi-Fi Glove',
-                desc: 'Seamless wireless connection to the TOUCH glove via NodeMCU ESP8266 Wi-Fi REST API. No Bluetooth needed.',
+                title: 'ESP32 Wi-Fi Glove',
+                desc: 'Seamless wireless connection to the TOUCH glove via ESP32 Wi-Fi REST API. No Bluetooth needed.',
                 color: 'emerald',
                 gradient: 'from-emerald-500/20 to-emerald-600/5'
               }
@@ -412,7 +412,7 @@ const LandingPage = () => {
             <span>• Tactile Output Using Contextual Hand Braille</span>
           </div>
           <div className="flex items-center gap-4">
-            <span>NodeMCU Wi-Fi System</span>
+            <span>ESP32 Wi-Fi System</span>
             <span>•</span>
             <span>Bharati + English Braille</span>
             <span>•</span>

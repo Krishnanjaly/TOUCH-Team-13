@@ -45,7 +45,7 @@
 
 ---
 
-## 3. NodeMCU ESP8266 REST API Table (`firmware/TOUCH_NodeMCU/TOUCH_NodeMCU.ino`)
+## 3. ESP32 REST API Table (`firmware/TOUCH_ESP32/TOUCH_ESP32.ino`)
 | Method | Endpoint | Request Body | Response | Status |
 |---|---|---|---|---|
 | `GET` | `/status` | None | `{ success, device, connected, ipAddress, rssi, defaultDurationMs, intensity, mpuAvailable, battery, motors[6] }` | Implemented in `.ino`; untested on real chip |

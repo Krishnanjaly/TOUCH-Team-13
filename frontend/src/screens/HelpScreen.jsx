@@ -9,7 +9,7 @@ const HelpScreen = () => {
   const STEPS = [
     "Wear the TOUCH glove on the user's hand.",
     "Turn on the TOUCH glove power switch.",
-    "Connect the mobile application to the NodeMCU Wi-Fi network.",
+    "Connect the mobile application to the ESP32 Wi-Fi network.",
     "Select your preferred input speech and output Braille languages.",
     "Press 'START COMMUNICATION' on the dashboard.",
     "The glove's IR sensor automatically detects a nearby person.",
@@ -18,7 +18,7 @@ const HelpScreen = () => {
     "AI (Llama 3 / Gemini) simplifies the message while preserving vital meaning.",
     "The text is encoded into English or Bharati 6-dot Braille.",
     "Braille dots are mapped to the 6 fingers (Left & Right hands).",
-    "The pattern is transmitted over Wi-Fi to the NodeMCU controller.",
+    "The pattern is transmitted over Wi-Fi to the ESP32 controller.",
     "Six vibration motors activate to deliver the message through tactile touch."
   ];
 

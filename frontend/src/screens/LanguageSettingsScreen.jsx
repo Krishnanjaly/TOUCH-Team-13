@@ -129,7 +129,7 @@ const LanguageSettingsScreen = () => {
           <Info className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <span className="font-bold text-slate-200 block">Any Input Language ➔ Malayalam / Hindi / English Output</span>
-            Input audio stream can be captured in any language globally. The TOUCH AI translation pipeline converts the message into your chosen Output Braille language (Malayalam, Hindi, or English) before sending tactile vibration pulses to the NodeMCU glove.
+            Input audio stream can be captured in any language globally. The TOUCH AI translation pipeline converts the message into your chosen Output Braille language (Malayalam, Hindi, or English) before sending tactile vibration pulses to the ESP32 glove.
           </div>
         </div>
 

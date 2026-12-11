@@ -1,28 +1,28 @@
 /**
- * TOUCH_NodeMCU.ino
- * NodeMCU ESP8266 Wi-Fi REST Firmware for TOUCH Tactile Finger Braille Glove.
+ * TOUCH_ESP32.ino
+ * ESP32 Wi-Fi REST Firmware for TOUCH Tactile Finger Braille Glove.
  *
  * Required Arduino Libraries (install via Arduino Library Manager):
- *  - ESP8266 Board Package (esp8266 by ESP8266 Community)
+ *  - ESP32 Board Package (esp32 by Espressif Systems)
  *  - ArduinoJson (v6.x or v7.x by Benoit Blanchon)
- *  - Built-in: ESP8266WiFi, ESP8266WebServer, Wire
+ *  - Built-in: WiFi, WebServer, Wire
  *
  * REST Endpoints:
  *  - GET  /status       : Connection, Wi-Fi RSSI, battery (if available), motor status
  *  - POST /braille      : { "pattern": [1,0,1,0,0,0], "duration": 1200 }
- *  - GET  /sensors      : Flex array, MPU6050 accel/gyro, IR proximity
+ *  - GET  /sensors      : 6 Flex ADC1 readings, MPU6050 accel/gyro, IR proximity
  *  - POST /motor/test   : { "motor": 1, "duration": 1000 }
  *  - POST /motor/stop   : Emergency motor shutoff
  *  - POST /config       : { "defaultDurationMs": 1200, "intensity": "High" }
  */
 
-#include <ESP8266WiFi.h>
-#include <ESP8266WebServer.h>
+#include <WiFi.h>
+#include <WebServer.h>
 #include <Wire.h>
 #include <ArduinoJson.h>
 #include "config.h"
 
-ESP8266WebServer server(HTTP_SERVER_PORT);
+WebServer server(HTTP_SERVER_PORT);
 
 const uint8_t MOTOR_PINS[6] = {
   MOTOR_1_PIN,
@@ -33,6 +33,15 @@ const uint8_t MOTOR_PINS[6] = {
   MOTOR_6_PIN
 };
 
+const uint8_t FLEX_PINS[6] = {
+  FLEX_CH_0_PIN,
+  FLEX_CH_1_PIN,
+  FLEX_CH_2_PIN,
+  FLEX_CH_3_PIN,
+  FLEX_CH_4_PIN,
+  FLEX_CH_5_PIN
+};
+
 bool motorStates[6] = { false, false, false, false, false, false };
 unsigned long motorActiveUntilMs = 0;
 unsigned long motorStartedAtMs = 0;
@@ -40,7 +49,7 @@ unsigned long motorStartedAtMs = 0;
 // Configurable runtime settings
 uint16_t defaultDurationMs = DEFAULT_VIBRATION_MS;
 String tactileIntensity = "High"; // "Low" | "Medium" | "High"
-uint8_t pwmDuty = 255;            // 0..255 for PWM-capable pins (M1..M5)
+uint8_t pwmDuty = 255;            // 0..255 across all 6 PWM-capable ESP32 channels
 
 bool mpuAvailable = false;
 
@@ -53,15 +62,14 @@ void writeMotorPin(uint8_t idx, bool on) {
   motorStates[idx] = on;
 
   if (!on) {
+    analogWrite(MOTOR_PINS[idx], 0);
     digitalWrite(MOTOR_PINS[idx], LOW);
     return;
   }
 
-  // GPIO 16 (D0 / MOTOR_6_PIN) does not support analogWrite hardware PWM on ESP8266
-  if (MOTOR_PINS[idx] == 16 || pwmDuty >= 250) {
-    digitalWrite(MOTOR_PINS[idx], HIGH);
+  if (pwmDuty >= 250) {
+    analogWrite(MOTOR_PINS[idx], 255);
   } else {
-    analogWriteRange(255);
     analogWrite(MOTOR_PINS[idx], pwmDuty);
   }
 }
@@ -161,7 +169,6 @@ bool readMPU6050(float& ax, float& ay, float& az, float& gx, float& gy, float& g
   int16_t rawGy = (Wire.read() << 8) | Wire.read();
   int16_t rawGz = (Wire.read() << 8) | Wire.read();
 
-  // +/- 2g sensitivity (16384 LSB/g -> m/s^2), +/- 250 deg/s (131 LSB/deg/s)
   ax = (rawAx / 16384.0f) * 9.81f;
   ay = (rawAy / 16384.0f) * 9.81f;
   az = (rawAz / 16384.0f) * 9.81f;
@@ -172,23 +179,10 @@ bool readMPU6050(float& ax, float& ay, float& az, float& gx, float& gy, float& g
 }
 
 void readFlexSensors(int rawOut[6], float normOut[6]) {
-#if USE_FLEX_MUX
   for (uint8_t ch = 0; ch < 6; ch++) {
-    digitalWrite(MUX_S0_PIN, (ch & 0x01) ? HIGH : LOW);
-    digitalWrite(MUX_S1_PIN, (ch & 0x02) ? HIGH : LOW);
-    digitalWrite(MUX_S2_PIN, (ch & 0x04) ? HIGH : LOW);
-    delayMicroseconds(50);
-    rawOut[ch] = analogRead(FLEX_ADC_PIN);
-    normOut[ch] = constrain(rawOut[ch] / 1023.0f, 0.0f, 1.0f);
+    rawOut[ch] = analogRead(FLEX_PINS[ch]);
+    normOut[ch] = constrain(rawOut[ch] / ADC_MAX_VALUE, 0.0f, 1.0f);
   }
-#else
-  rawOut[0] = analogRead(FLEX_ADC_PIN);
-  normOut[0] = constrain(rawOut[0] / 1023.0f, 0.0f, 1.0f);
-  for (uint8_t ch = 1; ch < 6; ch++) {
-    rawOut[ch] = 0;
-    normOut[ch] = 0.0f;
-  }
-#endif
 }
 
 bool readIRProximity() {
@@ -236,7 +230,7 @@ void handleOptions() {
 void handleStatus() {
   StaticJsonDocument<384> doc;
   doc["success"] = true;
-  doc["device"] = "TOUCH-Glove-ESP8266";
+  doc["device"] = "TOUCH-Glove-ESP32";
   doc["connected"] = true;
   doc["ipAddress"] = WIFI_AP_MODE ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
   doc["rssi"] = WIFI_AP_MODE ? -35 : WiFi.RSSI();
@@ -245,7 +239,8 @@ void handleStatus() {
   doc["mpuAvailable"] = mpuAvailable;
 
   if (BATTERY_MONITOR_PIN >= 0) {
-    doc["battery"] = 100; // Replace with calibrated voltage divider reading if wired
+    int rawBat = analogRead(BATTERY_MONITOR_PIN);
+    doc["battery"] = constrain(map(rawBat, 1800, 2600, 0, 100), 0, 100);
   } else {
     doc["battery"] = nullptr;
   }
@@ -342,7 +337,7 @@ void handleSensorsGet() {
   StaticJsonDocument<640> res;
   res["success"] = true;
   res["irPersonDetected"] = irDetected;
-  res["flexMuxEnabled"] = USE_FLEX_MUX;
+  res["adcResolution"] = 4095;
 
   JsonArray rawArr = res.createNestedArray("rawFlex");
   JsonArray normArr = res.createNestedArray("flexNormalized");
@@ -416,16 +411,12 @@ void setup() {
 
   Serial.begin(115200);
   delay(100);
-  Serial.println("\n=== TOUCH NodeMCU ESP8266 Tactile Glove Booting ===");
+  Serial.println("\n=== TOUCH ESP32 Tactile Glove Booting ===");
+
+  analogReadResolution(12);
 
 #if IR_ENABLED
   pinMode(IR_SENSOR_PIN, INPUT);
-#endif
-
-#if USE_FLEX_MUX
-  pinMode(MUX_S0_PIN, OUTPUT);
-  pinMode(MUX_S1_PIN, OUTPUT);
-  pinMode(MUX_S2_PIN, OUTPUT);
 #endif
 
   mpuAvailable = initMPU6050();
@@ -447,7 +438,6 @@ void setup() {
     while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 15000) {
       delay(300);
       Serial.print(".");
-      ESP.wdtFeed();
     }
     Serial.println();
     if (WiFi.status() == WL_CONNECTED) {
@@ -484,13 +474,10 @@ void setup() {
   });
 
   server.begin();
-  ESP.wdtEnable(WDTO_8S);
-  Serial.println("[HTTP] TOUCH REST Server ready.");
+  Serial.println("[HTTP] TOUCH ESP32 REST Server ready.");
 }
 
 void loop() {
   server.handleClient();
   updateMotorWatchdog();
-  ESP.wdtFeed();
 }
-

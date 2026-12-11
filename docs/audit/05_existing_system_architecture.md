@@ -10,7 +10,7 @@ flowchart TB
         UI["22 Screens & 5 Shared Components"]
         Auth["AuthContext (Firebase / Local Demo)"]
         AppState["AppContext (Profile, Stats, Device State)"]
-        Services["Frontend Services (Speech, AI, Braille, FingerBraille, NodeMCU)"]
+        Services["Frontend Services (Speech, AI, Braille, FingerBraille, ESP32)"]
         SharedBraille["shared/brailleEngine.mjs"]
         UI --> Auth
         UI --> AppState
@@ -49,7 +49,7 @@ flowchart TB
     end
 
     subgraph Hardware["Wearable Glove (Demo Mode Active by Default)"]
-        ESP["NodeMCU ESP8266 HTTP Server (:80)"]
+        ESP["ESP32 HTTP Server (:80)"]
         Motors["6 MOSFET Drivers -> 6 Vibration Motors"]
         Sensors["Flex ADC (A0) + MPU6050 (I2C) + IR (GPIO3)"]
         ESP --> Motors
@@ -75,8 +75,8 @@ sequenceDiagram
     participant STT as SpeechService / Backend STT
     participant AI as AIMessageService / Backend LLM
     participant Braille as brailleEngine.mjs
-    participant Queue as NodeMCUService Queue
-    participant Glove as ESP8266 / Demo Simulator
+    participant Queue as ESP32Service Queue
+    participant Glove as ESP32 / Demo Simulator
 
     User->>Comm: Click START COMMUNICATION
     Comm->>STT: Capture mic audio (Web Speech / MediaRecorder / Demo)
@@ -109,7 +109,7 @@ graph LR
     Screens --> StatusBadge
 
     AppContext --> apiClient
-    AppContext --> NodeMCUService
+    AppContext --> ESP32Service
     AppContext --> LanguageService
     AppContext --> BrailleService
     AppContext --> FingerBrailleService
@@ -125,12 +125,12 @@ graph LR
     AIMessageService --> LanguageService
 ```
 
-## 4. Hardware Connection Overview (Documented in `firmware/TOUCH_NodeMCU/config.h`)
+## 4. Hardware Connection Overview (Documented in `firmware/TOUCH_ESP32/config.h`)
 
 ```mermaid
 flowchart LR
     PSU["3.7V-5V External Battery + Regulator"] --> Motors["6x Coin Vibration Motors"]
-    ESP["NodeMCU ESP8266"] -->|D1 GPIO5| M1["MOSFET M1 (L-Index / Dot 1)"]
+    ESP["ESP32"] -->|D1 GPIO5| M1["MOSFET M1 (L-Index / Dot 1)"]
     ESP -->|D2 GPIO4| M2["MOSFET M2 (L-Mid / Dot 2)"]
     ESP -->|D5 GPIO14| M3["MOSFET M3 (L-Ring / Dot 3)"]
     ESP -->|D6 GPIO12| M4["MOSFET M4 (R-Index / Dot 4)"]

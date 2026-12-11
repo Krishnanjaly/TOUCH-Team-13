@@ -14,15 +14,15 @@ flowchart TB
         Motors["6x Coin Vibration Motors via MOSFET Drivers"]
     end
 
-    subgraph Firmware["NodeMCU ESP8266 Firmware"]
-        ESP["ESP8266 HTTP REST Server (:80) + Watchdog"]
+    subgraph Firmware["ESP32 Firmware"]
+        ESP["ESP32 HTTP REST Server (:80) + Watchdog"]
         ESP --> Motors
         IR & Flex & MPU --> ESP
     end
 
     subgraph Frontend["React 18 + Vite Web App (:3000)"]
         UI["TOUCH Screens (Auth, Comm, Training, Practice, Device)"]
-        Playback["NodeMCUService Sequential 6-Motor Queue"]
+        Playback["ESP32Service Sequential 6-Motor Queue"]
         Braille["shared/brailleEngine.mjs (EN + HI/ML Bharati)"]
         UI --> Braille
         UI --> Playback

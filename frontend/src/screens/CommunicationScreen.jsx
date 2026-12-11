@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import speechService from '../services/SpeechService';
 import aiMessageService from '../services/AIMessageService';
 import brailleService from '../services/BrailleService';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import languageService, { SUPPORTED_OUTPUT_LANGUAGES } from '../services/LanguageService';
 import BrailleDotDisplay from '../components/BrailleDotDisplay';
 import {
@@ -51,7 +51,7 @@ const CommunicationScreen = () => {
   }, [userProfile.preferredOutputLang]);
 
   useEffect(() => {
-    const unsub = nodeMCUService.subscribeSequence((snap) => {
+    const unsub = esp32Service.subscribeSequence((snap) => {
       setSeqState({ isPlaying: snap.isPlaying, isPaused: snap.isPaused });
       if (snap.isPlaying) {
         setActiveCellIdx(snap.currentIndex);
@@ -60,7 +60,7 @@ const CommunicationScreen = () => {
     return () => {
       unsub();
       if (speechService.isListening) speechService.stopListening();
-      nodeMCUService.stopSequence();
+      esp32Service.stopSequence();
     };
   }, []);
 
@@ -81,7 +81,7 @@ const CommunicationScreen = () => {
     { id: 3, label: 'Speech-to-Text & Language Detection', sub: detectedLanguage !== 'auto' ? `Detected: ${languageService.getLanguageLabel(detectedLanguage)}` : 'Multilingual ASR', icon: CheckCircle2 },
     { id: 4, label: 'AI Message Simplification', sub: aiMeta.modelUsed || 'LLM Context Preservation', icon: Sparkles },
     { id: 5, label: 'Verified Braille Encoding', sub: `${outputLanguage === 'en' ? 'English' : 'Bharati'} 6-Dot Code`, icon: Binary },
-    { id: 6, label: 'NodeMCU Glove Check & Transmit', sub: deviceState.connected ? `Connected (${deviceState.ipAddress})` : 'Check Connection', icon: Send },
+    { id: 6, label: 'ESP32 Glove Check & Transmit', sub: deviceState.connected ? `Connected (${deviceState.ipAddress})` : 'Check Connection', icon: Send },
     { id: 7, label: 'Sequential 6-Motor Tactile Output', sub: 'Pause / Replay / Stop Enabled', icon: Radio },
   ];
 
@@ -156,14 +156,14 @@ const CommunicationScreen = () => {
       setStage('encoded');
 
       if (!deviceState.connected && !demoMode) {
-        setErrorMessage('NodeMCU glove is disconnected in Hardware Mode. Connect in Glove Connection screen before transmitting.');
+        setErrorMessage('ESP32 glove is disconnected in Hardware Mode. Connect in Glove Connection screen before transmitting.');
         setStage('error');
         return;
       }
 
       if (encoded.cells.length > 0) {
         setStage('playing');
-        const playRes = await nodeMCUService.playBrailleSequence(encoded.cells, {
+        const playRes = await esp32Service.playBrailleSequence(encoded.cells, {
           vibrationDurationMs: userProfile.vibrationDurationMs || 1200,
           characterPauseMs: userProfile.characterPauseMs || 450,
           speedMultiplier: userProfile.readingSpeedMultiplier || 1.0,
@@ -204,7 +204,7 @@ const CommunicationScreen = () => {
           <span>TOUCH End-to-End Communication Pipeline</span>
         </h2>
         <p className="text-xs text-slate-400">
-          Speech capture → Language detection → AI simplification → Verified Braille → NodeMCU 6-motor tactile output.
+          Speech capture → Language detection → AI simplification → Verified Braille → ESP32 6-motor tactile output.
         </p>
       </div>
 
@@ -338,7 +338,7 @@ const CommunicationScreen = () => {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() => (seqState.isPaused ? nodeMCUService.resumeSequence() : nodeMCUService.pauseSequence())}
+                    onClick={() => (seqState.isPaused ? esp32Service.resumeSequence() : esp32Service.pauseSequence())}
                     disabled={!seqState.isPlaying}
                     className="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40"
                   >
@@ -346,14 +346,14 @@ const CommunicationScreen = () => {
                     <span>{seqState.isPaused ? 'Resume' : 'Pause'}</span>
                   </button>
                   <button
-                    onClick={() => nodeMCUService.sendBraillePattern(activeCell.pattern, userProfile.vibrationDurationMs || 1200)}
+                    onClick={() => esp32Service.sendBraillePattern(activeCell.pattern, userProfile.vibrationDurationMs || 1200)}
                     className="px-3 py-2 rounded-xl bg-slate-800 text-cyan-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Replay Cell</span>
                   </button>
                   <button
-                    onClick={() => nodeMCUService.stopSequence()}
+                    onClick={() => esp32Service.stopSequence()}
                     className="px-3 py-2 rounded-xl bg-rose-950 border border-rose-800 text-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Square className="w-3.5 h-3.5" />

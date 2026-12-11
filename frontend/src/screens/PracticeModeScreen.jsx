@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import fingerBrailleService from '../services/FingerBrailleService';
-import nodeMCUService from '../services/NodeMCUService';
+import esp32Service from '../services/ESP32Service';
 import FingerHandMap from '../components/FingerHandMap';
 import {
   BookOpen,
@@ -62,14 +62,14 @@ const PracticeModeScreen = () => {
   const handleReadLiveFlexSensors = async () => {
     setSensorNotice(null);
     if (demoMode) {
-      const flexValues = nodeMCUService.simulateFlexInput(expectedPattern);
+      const flexValues = esp32Service.simulateFlexInput(expectedPattern);
       setFlexNormalized(flexValues);
       setUserPattern(flexValues.map((v) => v >= 0.5));
       setSensorNotice('Simulated flex sensor reading captured (Demo Mode).');
       return;
     }
 
-    const res = await nodeMCUService.getSensorData();
+    const res = await esp32Service.getSensorData();
     if (res.error) {
       setSensorNotice(`Hardware sensor read failed: ${res.error}`);
       return;
@@ -79,7 +79,7 @@ const PracticeModeScreen = () => {
     const thresholds = fingerBrailleService.getCalibration().thresholds;
     setFlexNormalized(normalized);
     setUserPattern(normalized.map((v, i) => (v !== null ? v >= (thresholds[i] ?? 0.5) : false)));
-    setSensorNotice('Live ESP8266 flex sensor values captured and normalized.');
+    setSensorNotice('Live ESP32 flex sensor values captured and normalized.');
   };
 
   const handleEvaluate = async () => {
@@ -107,7 +107,7 @@ const PracticeModeScreen = () => {
           <span>Finger Braille Practice Mode</span>
         </h2>
         <p className="text-xs text-slate-400">
-          Form the 6-dot pattern by tapping fingers or reading calibrated flex sensors from the NodeMCU glove.
+          Form the 6-dot pattern by tapping fingers or reading calibrated flex sensors from the ESP32 glove.
         </p>
       </div>
 

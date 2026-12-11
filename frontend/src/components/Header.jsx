@@ -13,7 +13,7 @@ const Header = ({ onOpenMenu }) => {
     onboarding: 'Onboarding',
     user_setup: 'User Setup',
     home: 'TOUCH Dashboard',
-    glove_connection: 'Glove NodeMCU Connection',
+    glove_connection: 'Glove ESP32 Connection',
     communication: 'TOUCH Communication',
     live_speech: 'Live Speech Capture',
     message_processing: 'AI Message Processing',
@@ -25,7 +25,7 @@ const Header = ({ onOpenMenu }) => {
     learning_progress: 'Learning Progress',
     language_settings: 'Language Settings',
     braille_settings: 'Braille Settings',
-    device_settings: 'NodeMCU Device Settings',
+    device_settings: 'ESP32 Device Settings',
     profile: 'User Profile',
     help: 'How To Use TOUCH',
     about: 'About TOUCH System'
@@ -85,7 +85,7 @@ const Header = ({ onOpenMenu }) => {
                 ? 'bg-amber-950/60 border-amber-700/60 text-amber-300'
                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
             }`}
-            title="Toggle Demo Mode (Simulates hardware NodeMCU)"
+            title="Toggle Demo Mode (Simulates hardware ESP32)"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden md:inline">{demoMode ? 'Demo Mode ON' : 'Hardware Mode'}</span>

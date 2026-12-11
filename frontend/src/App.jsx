@@ -119,7 +119,7 @@ const MainContent = () => {
 
         {!hideHeaderNav && (
           <footer className="py-3 border-t border-slate-900/80 text-center text-[11px] text-slate-500 font-mono pb-20 sm:pb-4">
-            TOUCH – Tactile Output Using Contextual Hand Braille • NodeMCU Wi-Fi App
+            TOUCH – Tactile Output Using Contextual Hand Braille • ESP32 Wi-Fi App
           </footer>
         )}
       </div>

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import nodeMCUService from '../frontend/src/services/NodeMCUService.js';
+import esp32Service from '../frontend/src/services/ESP32Service.js';
 
-test('NodeMCUService communicates with ESP8266 REST endpoints and handles failures', async () => {
+test('ESP32Service communicates with ESP32 REST endpoints and handles failures', async () => {
   const originalFetch = globalThis.fetch;
   const requests = [];
 
@@ -33,7 +33,7 @@ test('NodeMCUService communicates with ESP8266 REST endpoints and handles failur
       return jsonResponse({
         success: true,
         irPersonDetected: true,
-        rawFlex: [850, 100, 120, 900, 110, 95],
+        rawFlex: [3400, 400, 480, 3600, 440, 380],
         flexNormalized: [0.83, 0.1, 0.12, 0.88, 0.11, 0.09],
         mpu6050: { available: true, accel: { x: 0.1, y: 0.2, z: 9.8 }, gyro: { x: 0, y: 0, z: 0 } },
       });
@@ -45,30 +45,30 @@ test('NodeMCUService communicates with ESP8266 REST endpoints and handles failur
   };
 
   try {
-    nodeMCUService.setDemoMode(false);
-    nodeMCUService.setIpAddress('192.168.4.1');
+    esp32Service.setDemoMode(false);
+    esp32Service.setIpAddress('192.168.4.1');
 
-    const conn = await nodeMCUService.connect();
+    const conn = await esp32Service.connect();
     assert.equal(conn.success, true);
     assert.equal(conn.mode, 'hardware');
 
-    const sensors = await nodeMCUService.getSensorData();
+    const sensors = await esp32Service.getSensorData();
     assert.equal(sensors.irPersonDetected, true);
     assert.equal(sensors.mpu6050.available, true);
 
-    const brailleRes = await nodeMCUService.sendBraillePattern([1, 0, 1, 0, 0, 0], 200);
+    const brailleRes = await esp32Service.sendBraillePattern([1, 0, 1, 0, 0, 0], 200);
     assert.equal(brailleRes.success, true);
 
-    const motorTest = await nodeMCUService.testMotor(1, 200);
+    const motorTest = await esp32Service.testMotor(1, 200);
     assert.equal(motorTest.success, true);
 
-    const stopRes = await nodeMCUService.stopAllMotors();
+    const stopRes = await esp32Service.stopAllMotors();
     assert.equal(stopRes.success, true);
 
-    const cfgRes = await nodeMCUService.updateDeviceConfig({ defaultDurationMs: 800, intensity: 'Medium' });
+    const cfgRes = await esp32Service.updateDeviceConfig({ defaultDurationMs: 800, intensity: 'Medium' });
     assert.equal(cfgRes.success, true);
 
-    const seqRes = await nodeMCUService.playBrailleSequence(
+    const seqRes = await esp32Service.playBrailleSequence(
       [
         { char: 'A', pattern: [1, 0, 0, 0, 0, 0], role: 'letter' },
         { char: 'B', pattern: [1, 1, 0, 0, 0, 0], role: 'letter' },
@@ -84,26 +84,26 @@ test('NodeMCUService communicates with ESP8266 REST endpoints and handles failur
     assert.ok(requests.some((r) => r.path === '/motor/stop'));
     assert.ok(requests.some((r) => r.path === '/sensors'));
   } finally {
-    await nodeMCUService.stopSequence();
-    nodeMCUService.setDemoMode(true);
+    await esp32Service.stopSequence();
+    esp32Service.setDemoMode(true);
     globalThis.fetch = originalFetch;
   }
 });
 
-test('NodeMCUService reports connection error cleanly when hardware IP is unreachable', async () => {
+test('ESP32Service reports connection error cleanly when hardware IP is unreachable', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => {
     throw new Error('Network unreachable');
   };
 
   try {
-    nodeMCUService.setDemoMode(false);
-    nodeMCUService.setIpAddress('192.168.4.99');
-    const conn = await nodeMCUService.connect();
+    esp32Service.setDemoMode(false);
+    esp32Service.setIpAddress('192.168.4.99');
+    const conn = await esp32Service.connect();
     assert.equal(conn.success, false);
     assert.match(conn.error, /Network unreachable/);
   } finally {
-    nodeMCUService.setDemoMode(true);
+    esp32Service.setDemoMode(true);
     globalThis.fetch = originalFetch;
   }
 });

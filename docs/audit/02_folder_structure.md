@@ -21,8 +21,8 @@ TOUCH/
 │       ├── speechProvider.js         # Cloud/self-hosted STT provider abstraction
 │       └── storage.js                # Mongoose schemas + JSON file fallback persistence
 ├── firmware/
-│   └── TOUCH_NodeMCU/
-│       ├── TOUCH_NodeMCU.ino         # ESP8266 Wi-Fi HTTP REST firmware
+│   └── TOUCH_ESP32/
+│       ├── TOUCH_ESP32.ino         # ESP32 Wi-Fi HTTP REST firmware
 │       └── config.h                  # Wi-Fi, GPIO pin, and safety watchdog configuration
 ├── frontend/
 │   ├── .env                          # Frontend IP, API URL, demo flag, placeholder Firebase keys
@@ -75,7 +75,7 @@ TOUCH/
 │           ├── BrailleService.js
 │           ├── FingerBrailleService.js
 │           ├── LanguageService.js
-│           ├── NodeMCUService.js
+│           ├── ESP32Service.js
 │           ├── SpeechService.js
 │           └── apiClient.js
 ├── shared/
@@ -83,7 +83,7 @@ TOUCH/
 └── tests/
     ├── backend.test.mjs              # Express API, validation & user isolation tests
     ├── braille.test.mjs              # English, Hindi & Malayalam Braille mapping tests
-    ├── nodemcu.test.mjs              # NodeMCU HTTP client & sequence controller tests
+    ├── esp32.test.mjs              # ESP32 HTTP client & sequence controller tests
     └── services.test.mjs             # Language detection & flex sensor calibration tests
 ```
 
