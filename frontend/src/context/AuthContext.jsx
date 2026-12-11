@@ -1,9 +1,10 @@
 /**
  * AuthContext.jsx
  * File Location: TOUCH/frontend/src/context/AuthContext.jsx
- * 
- * Firebase Authentication state management.
- * Provides user state, login/signup/logout methods, and persistent auth via onAuthStateChanged.
+ *
+ * Firebase Authentication state management with explicit Local Demo Auth fallback
+ * when Firebase credentials are not configured in .env.
+ * Never silently reports cloud authentication when running in Local Demo mode.
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -14,11 +15,14 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
-  updateProfile
+  updateProfile,
+  isConfigured as firebaseConfigured,
 } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import { setActiveAuthUser } from '../services/apiClient';
 
 const AuthContext = createContext();
+const LOCAL_AUTH_KEY = 'touch_local_auth_user';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -27,12 +31,22 @@ export const AuthProvider = ({ children }) => {
 
   const clearError = () => setAuthError(null);
 
-  // Listen for Firebase auth state changes (persists across refresh)
-  useEffect(() => {
-    const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-    const isDummy = !apiKey || apiKey.includes('YOUR_FIREBASE_API_KEY') || apiKey.includes('YOUR_') || !auth;
+  const syncUser = (nextUser) => {
+    setUser(nextUser);
+    setActiveAuthUser(nextUser);
+  };
 
-    if (isDummy) {
+  useEffect(() => {
+    if (!firebaseConfigured || !auth) {
+      try {
+        const saved = localStorage.getItem(LOCAL_AUTH_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          syncUser(parsed);
+        }
+      } catch {
+        // ignore parse errors
+      }
       setLoading(false);
       return;
     }
@@ -40,7 +54,21 @@ export const AuthProvider = ({ children }) => {
     let unsubscribe = () => {};
     try {
       unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        setUser(firebaseUser);
+        if (firebaseUser) {
+          syncUser(firebaseUser);
+        } else {
+          // Allow explicit guest session if user chose Guest mode
+          try {
+            const savedGuest = localStorage.getItem(LOCAL_AUTH_KEY);
+            if (savedGuest) {
+              syncUser(JSON.parse(savedGuest));
+            } else {
+              syncUser(null);
+            }
+          } catch {
+            syncUser(null);
+          }
+        }
         setLoading(false);
       });
     } catch (e) {
@@ -48,50 +76,44 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
     }
 
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 1000);
-
+    const timer = setTimeout(() => setLoading(false), 1500);
     return () => {
       if (typeof unsubscribe === 'function') unsubscribe();
       clearTimeout(timer);
     };
   }, []);
 
-  const isFirebaseConfigured = () => {
-    const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-    return Boolean(auth && apiKey && !apiKey.includes('YOUR_FIREBASE_API_KEY') && !apiKey.includes('YOUR_'));
-  };
-
-  const createMockUser = (email, displayName) => {
-    const cleanId = email ? email.replace(/[^a-zA-Z0-9]/g, '_') : 'demo_user';
-    return {
-      uid: `local_${cleanId}`,
-      email: email || 'demo@touch.app',
-      displayName: displayName || (email ? email.split('@')[0] : 'TOUCH User'),
-      isLocal: true
+  const createLocalUser = (email, displayName, isGuest = false) => {
+    const cleanId = email ? email.toLowerCase().replace(/[^a-z0-9]/g, '_') : 'guest_user';
+    const localUser = {
+      uid: isGuest ? 'local_guest_user' : `local_${cleanId}`,
+      email: email || 'guest@touch.app',
+      displayName: displayName || (isGuest ? 'Guest Demo User' : email.split('@')[0]),
+      isLocal: true,
+      isGuest,
     };
+    try {
+      localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(localUser));
+    } catch {
+      // ignore storage quota errors
+    }
+    return localUser;
   };
 
   const login = async (email, password) => {
     clearError();
-    if (!isFirebaseConfigured()) {
-      console.log('[TOUCH Auth] Demo Mode: Logging in locally as Firebase credentials are unconfigured in .env');
-      const mockUser = createMockUser(email);
-      setUser(mockUser);
-      return { success: true, user: mockUser };
+    if (!firebaseConfigured || !auth) {
+      const localUser = createLocalUser(email);
+      syncUser(localUser);
+      return { success: true, user: localUser, mode: 'local-demo' };
     }
 
     try {
+      localStorage.removeItem(LOCAL_AUTH_KEY);
       const result = await signInWithEmailAndPassword(auth, email, password);
-      return { success: true, user: result.user };
+      syncUser(result.user);
+      return { success: true, user: result.user, mode: 'firebase' };
     } catch (err) {
-      if (err.code === 'auth/api-key-not-valid' || err.code === 'auth/invalid-api-key' || err.message?.includes('api-key')) {
-        console.log('[TOUCH Auth] Firebase API key invalid. Falling back to local authentication mode.');
-        const mockUser = createMockUser(email);
-        setUser(mockUser);
-        return { success: true, user: mockUser };
-      }
       const message = getFirebaseErrorMessage(err.code);
       setAuthError(message);
       return { success: false, error: message };
@@ -100,26 +122,21 @@ export const AuthProvider = ({ children }) => {
 
   const signup = async (email, password, displayName) => {
     clearError();
-    if (!isFirebaseConfigured()) {
-      console.log('[TOUCH Auth] Demo Mode: Registering account locally as Firebase credentials are unconfigured in .env');
-      const mockUser = createMockUser(email, displayName);
-      setUser(mockUser);
-      return { success: true, user: mockUser };
+    if (!firebaseConfigured || !auth) {
+      const localUser = createLocalUser(email, displayName);
+      syncUser(localUser);
+      return { success: true, user: localUser, mode: 'local-demo' };
     }
 
     try {
+      localStorage.removeItem(LOCAL_AUTH_KEY);
       const result = await createUserWithEmailAndPassword(auth, email, password);
       if (displayName) {
         await updateProfile(result.user, { displayName });
       }
-      return { success: true, user: result.user };
+      syncUser(result.user);
+      return { success: true, user: result.user, mode: 'firebase' };
     } catch (err) {
-      if (err.code === 'auth/api-key-not-valid' || err.code === 'auth/invalid-api-key' || err.message?.includes('api-key')) {
-        console.log('[TOUCH Auth] Firebase API key invalid. Falling back to local registration mode.');
-        const mockUser = createMockUser(email, displayName);
-        setUser(mockUser);
-        return { success: true, user: mockUser };
-      }
       const message = getFirebaseErrorMessage(err.code);
       setAuthError(message);
       return { success: false, error: message };
@@ -128,38 +145,41 @@ export const AuthProvider = ({ children }) => {
 
   const loginWithGoogle = async () => {
     clearError();
-    if (!isFirebaseConfigured()) {
-      console.log('[TOUCH Auth] Demo Mode: Logging in with Google mock session.');
-      const mockUser = createMockUser('google.user@touch.app', 'Google Demo User');
-      setUser(mockUser);
-      return { success: true, user: mockUser };
+    if (!firebaseConfigured || !auth || !googleProvider) {
+      const msg = 'Firebase Google Authentication is not configured in frontend/.env. Use Email/Password or Guest Demo access, or add your Firebase config.';
+      setAuthError(msg);
+      return { success: false, error: msg };
     }
 
     try {
+      localStorage.removeItem(LOCAL_AUTH_KEY);
       const result = await signInWithPopup(auth, googleProvider);
-      return { success: true, user: result.user };
+      syncUser(result.user);
+      return { success: true, user: result.user, mode: 'firebase' };
     } catch (err) {
-      if (err.code === 'auth/api-key-not-valid' || err.code === 'auth/invalid-api-key' || err.code === 'auth/popup-closed-by-user' || err.message?.includes('api-key')) {
-        console.log('[TOUCH Auth] Falling back to Google local mock user.');
-        const mockUser = createMockUser('google.user@touch.app', 'Google User');
-        setUser(mockUser);
-        return { success: true, user: mockUser };
-      }
       const message = getFirebaseErrorMessage(err.code);
       setAuthError(message);
       return { success: false, error: message };
     }
   };
 
+  const loginAsGuest = async () => {
+    clearError();
+    const guestUser = createLocalUser('guest@touch.app', 'Guest Demo User', true);
+    syncUser(guestUser);
+    return { success: true, user: guestUser, mode: 'local-demo' };
+  };
+
   const logout = async () => {
     try {
-      if (auth) {
+      localStorage.removeItem(LOCAL_AUTH_KEY);
+      if (auth && firebaseConfigured) {
         await signOut(auth);
       }
     } catch (err) {
       console.warn('[TOUCH Auth] Sign out notice:', err.message);
     } finally {
-      setUser(null);
+      syncUser(null);
     }
     return { success: true };
   };
@@ -174,8 +194,11 @@ export const AuthProvider = ({ children }) => {
         login,
         signup,
         loginWithGoogle,
+        loginAsGuest,
         logout,
-        isAuthenticated: !!user
+        isFirebaseConfigured: firebaseConfigured,
+        authMode: firebaseConfigured && !user?.isLocal ? 'firebase' : 'local-demo',
+        isAuthenticated: Boolean(user),
       }}
     >
       {children}
@@ -191,18 +214,21 @@ export const useAuth = () => {
       loading: false,
       authError: null,
       clearError: () => {},
-      login: async () => ({ success: true, user: { uid: 'local_guest' } }),
-      signup: async () => ({ success: true, user: { uid: 'local_guest' } }),
-      loginWithGoogle: async () => ({ success: true, user: { uid: 'local_guest' } }),
+      login: async () => ({ success: false }),
+      signup: async () => ({ success: false }),
+      loginWithGoogle: async () => ({ success: false }),
+      loginAsGuest: async () => ({ success: false }),
       logout: async () => ({ success: true }),
-      isAuthenticated: false
+      isFirebaseConfigured: false,
+      authMode: 'local-demo',
+      isAuthenticated: false,
     };
   }
   return context;
 };
+
 export default AuthContext;
 
-// --- Friendly Firebase Error Messages ---
 function getFirebaseErrorMessage(code) {
   switch (code) {
     case 'auth/user-not-found':
@@ -223,6 +249,9 @@ function getFirebaseErrorMessage(code) {
       return 'Google sign-in was cancelled.';
     case 'auth/network-request-failed':
       return 'Network error. Please check your internet connection.';
+    case 'auth/api-key-not-valid':
+    case 'auth/invalid-api-key':
+      return 'Firebase API key is invalid. Check frontend/.env configuration.';
     default:
       return 'Authentication failed. Please try again.';
   }

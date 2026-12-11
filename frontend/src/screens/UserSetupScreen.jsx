@@ -1,27 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { User, Globe, Binary, GraduationCap, ShieldCheck, ArrowRight } from 'lucide-react';
 import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 
 const UserSetupScreen = () => {
   const { userProfile, updateUserProfile, navigateTo } = useApp();
+  const { user, authMode } = useAuth();
 
   const [formData, setFormData] = useState({
     name: userProfile.name || '',
     preferredInputLang: userProfile.preferredInputLang || 'auto',
     preferredOutputLang: userProfile.preferredOutputLang || 'ml',
     brailleSystem: userProfile.brailleSystem || 'bharati',
-    learningLevel: userProfile.learningLevel || 'Beginner'
+    learningLevel: userProfile.learningLevel || 'Beginner',
   });
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    setFormData({
+      name: userProfile.name || user?.displayName || '',
+      preferredInputLang: userProfile.preferredInputLang || 'auto',
+      preferredOutputLang: userProfile.preferredOutputLang || 'ml',
+      brailleSystem: userProfile.brailleSystem || 'bharati',
+      learningLevel: userProfile.learningLevel || 'Beginner',
+    });
+  }, [userProfile, user]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    updateUserProfile(formData);
+    setSaving(true);
+    await updateUserProfile(formData);
     try {
       localStorage.setItem('touch_onboarded', 'true');
+      if (user?.uid) {
+        localStorage.setItem(`touch_onboarded_${user.uid}`, 'true');
+      }
     } catch (err) {
       console.warn('Failed to set onboarded flag', err);
     }
+    setSaving(false);
     navigateTo('home');
   };
 
@@ -38,7 +56,6 @@ const UserSetupScreen = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5 bg-slate-900/60 p-5 rounded-2xl border border-slate-800 shadow-xl">
-        {/* Name Field */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <User className="w-3.5 h-3.5 text-cyan-400" />
@@ -48,27 +65,26 @@ const UserSetupScreen = () => {
             type="text"
             required
             value={formData.name}
-            onChange={e => setFormData({ ...formData, name: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="Enter full name"
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 text-sm font-medium"
           />
         </div>
 
-        {/* Preferred Input Language */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5 justify-between">
             <span className="flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-blue-400" />
               <span>Input Speech / Text Language</span>
             </span>
-            <span className="text-[10px] text-cyan-400 font-mono">Any Language Allowed</span>
+            <span className="text-[10px] text-cyan-400 font-mono">Auto or Specific</span>
           </label>
           <select
             value={formData.preferredInputLang}
-            onChange={e => setFormData({ ...formData, preferredInputLang: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, preferredInputLang: e.target.value })}
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 text-sm font-medium"
           >
-            {INPUT_OPTIONS.map(lang => (
+            {INPUT_OPTIONS.map((lang) => (
               <option key={lang.code} value={lang.code}>
                 {lang.flag} {lang.name} {lang.code !== 'auto' ? `(${lang.nativeName})` : ''}
               </option>
@@ -76,7 +92,6 @@ const UserSetupScreen = () => {
           </select>
         </div>
 
-        {/* Preferred Output Language */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5 justify-between">
             <span className="flex items-center gap-1.5">
@@ -87,10 +102,10 @@ const UserSetupScreen = () => {
           </label>
           <select
             value={formData.preferredOutputLang}
-            onChange={e => setFormData({ ...formData, preferredOutputLang: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, preferredOutputLang: e.target.value })}
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 text-sm font-medium"
           >
-            {SUPPORTED_OUTPUT_LANGUAGES.map(lang => (
+            {SUPPORTED_OUTPUT_LANGUAGES.map((lang) => (
               <option key={lang.code} value={lang.code}>
                 {lang.flag} {lang.name} ({lang.nativeName})
               </option>
@@ -98,7 +113,6 @@ const UserSetupScreen = () => {
           </select>
         </div>
 
-        {/* Braille System */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <Binary className="w-3.5 h-3.5 text-purple-400" />
@@ -107,8 +121,8 @@ const UserSetupScreen = () => {
           <div className="grid grid-cols-2 gap-3">
             {[
               { id: 'bharati', label: 'Bharati Braille', desc: 'Indian Languages (HI / ML)' },
-              { id: 'english', label: 'English Braille', desc: 'Standard Grade 1 Code' }
-            ].map(sys => (
+              { id: 'english', label: 'English Braille', desc: 'Standard Grade 1 Code' },
+            ].map((sys) => (
               <button
                 key={sys.id}
                 type="button"
@@ -126,14 +140,13 @@ const UserSetupScreen = () => {
           </div>
         </div>
 
-        {/* Learning Level */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <GraduationCap className="w-3.5 h-3.5 text-pink-400" />
             <span>Finger Braille Learning Level</span>
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {['Beginner', 'Intermediate', 'Advanced'].map(lvl => (
+            {['Beginner', 'Intermediate', 'Advanced'].map((lvl) => (
               <button
                 key={lvl}
                 type="button"
@@ -150,20 +163,22 @@ const UserSetupScreen = () => {
           </div>
         </div>
 
-        {/* Modular Authentication Card */}
         <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex items-start gap-3 text-xs text-slate-400">
           <ShieldCheck className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold text-slate-200 block">Modular Authentication Layer</span>
-            Current setup runs locally. Modular authentication architecture is prepared for future Firebase / OAuth sync.
+            <span className="font-semibold text-slate-200 block">
+              Account Isolation ({authMode === 'firebase' ? 'Firebase Cloud Auth' : 'Local Demo Auth'})
+            </span>
+            Preferences and learning progress are saved per user ID to both local storage and the backend database.
           </div>
         </div>
 
         <button
           type="submit"
-          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-base shadow-xl shadow-cyan-950 flex items-center justify-center gap-2 transition-all cursor-pointer"
+          disabled={saving}
+          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-base shadow-xl shadow-cyan-950 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
         >
-          <span>Save Profile & Open Dashboard</span>
+          <span>{saving ? 'Saving...' : 'Save Profile & Open Dashboard'}</span>
           <ArrowRight className="w-5 h-5" />
         </button>
       </form>

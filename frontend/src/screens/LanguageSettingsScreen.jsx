@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 import { Globe, Check, AlertCircle, Sparkles, Languages, Info } from 'lucide-react';
@@ -10,9 +10,14 @@ const LanguageSettingsScreen = () => {
   const [outputLang, setOutputLang] = useState(userProfile.preferredOutputLang || 'ml');
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    setInputLang(userProfile.preferredInputLang || 'auto');
+    setOutputLang(userProfile.preferredOutputLang || 'ml');
+  }, [userProfile.preferredInputLang, userProfile.preferredOutputLang]);
+
+  const handleSave = async (e) => {
     e.preventDefault();
-    updateUserProfile({
+    await updateUserProfile({
       preferredInputLang: inputLang,
       preferredOutputLang: outputLang
     });

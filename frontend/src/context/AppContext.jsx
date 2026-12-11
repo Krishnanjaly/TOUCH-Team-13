@@ -1,73 +1,190 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from './AuthContext';
 import nodeMCUService from '../services/NodeMCUService';
 import languageService from '../services/LanguageService';
 import brailleService from '../services/BrailleService';
+import fingerBrailleService from '../services/FingerBrailleService';
+import { apiFetch } from '../services/apiClient';
 
 const AppContext = createContext();
 
+function getDefaultProfile(user) {
+  return {
+    name: user?.displayName || 'TOUCH User',
+    email: user?.email || '',
+    preferredInputLang: 'auto',
+    preferredOutputLang: 'ml',
+    brailleSystem: 'bharati',
+    learningLevel: 'Beginner',
+    vibrationDurationMs: 1200,
+    characterPauseMs: 450,
+    readingSpeedMultiplier: 1.0,
+    tactileIntensity: 'High',
+  };
+}
+
+function getDefaultLearningStats() {
+  return {
+    charactersLearned: 0,
+    practiceSessions: 0,
+    accuracy: 0,
+    levelProgress: 0,
+    masteredChars: [],
+    completedLessons: [],
+    recentAttempts: [],
+  };
+}
+
 export const AppProvider = ({ children }) => {
+  const { user, isAuthenticated } = useAuth();
+  const userId = user?.uid || null;
+
   const [currentScreen, setCurrentScreen] = useState('landing');
   const [screenParams, setScreenParams] = useState({});
-  const [demoMode, setDemoModeState] = useState(true);
-  
-  // Initialize profile from localStorage or defaults
-  const [userProfile, setUserProfile] = useState(() => {
-    try {
-      const saved = localStorage.getItem('touch_user_profile');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.warn('Could not read user profile from localStorage', e);
-    }
-    return {
-      name: 'Alex Rivera',
-      preferredInputLang: 'auto',
-      preferredOutputLang: 'ml',
-      brailleSystem: 'bharati',
-      learningLevel: 'Beginner'
-    };
-  });
+  const [demoMode, setDemoModeState] = useState(nodeMCUService.demoMode);
+  const [backendStatus, setBackendStatus] = useState({ reachable: null, database: null, providers: null });
 
-  // Initialize learning stats from localStorage or defaults
-  const [learningStats, setLearningStats] = useState(() => {
-    try {
-      const saved = localStorage.getItem('touch_learning_stats');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.warn('Could not read learning stats from localStorage', e);
-    }
-    return {
-      charactersLearned: 16,
-      practiceSessions: 32,
-      accuracy: 94,
-      levelProgress: 80,
-      masteredChars: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'क', 'म', 'ന', 'പ']
-    };
-  });
+  const [userProfile, setUserProfile] = useState(() => getDefaultProfile(null));
+  const [learningStats, setLearningStats] = useState(() => getDefaultLearningStats());
 
   const [deviceState, setDeviceState] = useState({
-    connected: true,
-    ipAddress: import.meta.env.VITE_NODEMCU_DEFAULT_IP || '192.168.4.1',
-    signalStrength: -42,
-    batteryLevel: 88,
-    irPersonDetected: true,
-    motorsStatus: [false, false, false, false, false, false],
-    flexSensors: [0.1, 0.05, 0.08, 0.12, 0.07, 0.09]
+    connected: nodeMCUService.connected,
+    demoMode: nodeMCUService.demoMode,
+    ipAddress: nodeMCUService.ipAddress,
+    signalStrength: nodeMCUService.signalStrength,
+    batteryLevel: nodeMCUService.batteryLevel,
+    irPersonDetected: nodeMCUService.irPersonDetected,
+    irDistanceCm: nodeMCUService.irDistanceCm,
+    motorsStatus: [...nodeMCUService.motorsStatus],
+    flexSensors: [...nodeMCUService.flexSensors],
+    rawFlexSensors: [...nodeMCUService.rawFlexSensors],
+    mpu6050: { ...nodeMCUService.mpu6050 },
+    lastError: null,
   });
 
   const [lastPracticeResult, setLastPracticeResult] = useState(null);
+  const [communicationHistory, setCommunicationHistory] = useState([]);
 
-  // Subscribe to NodeMCU Service state
+  // Subscribe to NodeMCU hardware/demo state
   useEffect(() => {
     const unsubscribe = nodeMCUService.subscribe((state) => {
-      setDeviceState(prevState => ({ ...prevState, ...state }));
+      setDeviceState((prev) => ({ ...prev, ...state }));
     });
     return unsubscribe;
   }, []);
 
+  // Probe backend health on startup
+  useEffect(() => {
+    apiFetch('/api/health', { method: 'GET' })
+      .then((data) => {
+        setBackendStatus({
+          reachable: true,
+          database: data.database,
+          providers: data.providers,
+        });
+      })
+      .catch(() => {
+        setBackendStatus({ reachable: false, database: 'Unavailable', providers: null });
+      });
+  }, []);
+
+  const applyProfileToServices = useCallback((profile) => {
+    if (!profile) return;
+    if (profile.preferredOutputLang) languageService.setOutputLanguage(profile.preferredOutputLang);
+    if (profile.preferredInputLang) languageService.setInputLanguage(profile.preferredInputLang);
+    if (profile.brailleSystem) brailleService.setBrailleSystem(profile.brailleSystem);
+  }, []);
+
+  // Load user-scoped profile, learning progress, device config & comm sessions when user changes
+  useEffect(() => {
+    if (!isAuthenticated || !userId) {
+      setUserProfile(getDefaultProfile(null));
+      setLearningStats(getDefaultLearningStats());
+      setCommunicationHistory([]);
+      return;
+    }
+
+    const profileKey = `touch_user_profile_${userId}`;
+    const statsKey = `touch_learning_stats_${userId}`;
+
+    // Load cached per-user state immediately
+    let initialProfile = getDefaultProfile(user);
+    try {
+      const savedProfile = localStorage.getItem(profileKey);
+      if (savedProfile) {
+        initialProfile = { ...initialProfile, ...JSON.parse(savedProfile) };
+      }
+    } catch {
+      // ignore
+    }
+    setUserProfile(initialProfile);
+    applyProfileToServices(initialProfile);
+
+    try {
+      const savedStats = localStorage.getItem(statsKey);
+      if (savedStats) {
+        setLearningStats({ ...getDefaultLearningStats(), ...JSON.parse(savedStats) });
+      } else {
+        setLearningStats(getDefaultLearningStats());
+      }
+    } catch {
+      setLearningStats(getDefaultLearningStats());
+    }
+
+    // Hydrate authoritative data from backend API
+    Promise.allSettled([
+      apiFetch('/api/profile', { method: 'GET' }),
+      apiFetch('/api/learning/progress', { method: 'GET' }),
+      apiFetch('/api/device/status', { method: 'GET' }),
+      apiFetch('/api/communication/sessions?limit=15', { method: 'GET' }),
+    ]).then(([profRes, learnRes, devRes, sessRes]) => {
+      if (profRes.status === 'fulfilled' && profRes.value?.profile) {
+        const merged = {
+          ...getDefaultProfile(user),
+          ...profRes.value.profile,
+          name:
+            profRes.value.profile.name && profRes.value.profile.name !== 'TOUCH User'
+              ? profRes.value.profile.name
+              : initialProfile.name,
+        };
+        setUserProfile(merged);
+        applyProfileToServices(merged);
+        try {
+          localStorage.setItem(profileKey, JSON.stringify(merged));
+        } catch {
+          // ignore
+        }
+      }
+
+      if (learnRes.status === 'fulfilled' && learnRes.value?.progress) {
+        const nextStats = { ...getDefaultLearningStats(), ...learnRes.value.progress };
+        setLearningStats(nextStats);
+        try {
+          localStorage.setItem(statsKey, JSON.stringify(nextStats));
+        } catch {
+          // ignore
+        }
+      }
+
+      if (devRes.status === 'fulfilled' && devRes.value?.device) {
+        const dev = devRes.value.device;
+        if (dev.ipAddress) nodeMCUService.setIpAddress(dev.ipAddress);
+        if (Array.isArray(dev.sensorMapping)) fingerBrailleService.setSensorMapping(dev.sensorMapping);
+        if (dev.flexCalibration) fingerBrailleService.setCalibration(dev.flexCalibration);
+      }
+
+      if (sessRes.status === 'fulfilled' && Array.isArray(sessRes.value?.sessions)) {
+        setCommunicationHistory(sessRes.value.sessions);
+      }
+    });
+  }, [isAuthenticated, userId, user, applyProfileToServices]);
+
   const navigateTo = (screenName, params = {}) => {
     setCurrentScreen(screenName);
     setScreenParams(params);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const toggleDemoMode = (enabled) => {
@@ -75,67 +192,123 @@ export const AppProvider = ({ children }) => {
     nodeMCUService.setDemoMode(enabled);
   };
 
-  const updateUserProfile = (newProfile) => {
-    setUserProfile(prev => {
-      const updated = { ...prev, ...newProfile };
-      
-      // Save locally
+  const updateUserProfile = async (newProfile) => {
+    const updated = { ...userProfile, ...newProfile };
+    setUserProfile(updated);
+    applyProfileToServices(updated);
+
+    if (userId) {
       try {
-        localStorage.setItem('touch_user_profile', JSON.stringify(updated));
+        localStorage.setItem(`touch_user_profile_${userId}`, JSON.stringify(updated));
       } catch (e) {
         console.error('Failed to save profile to localStorage', e);
       }
+    }
 
-      // Update service states
-      if (newProfile.preferredOutputLang) {
-        languageService.setOutputLanguage(newProfile.preferredOutputLang);
-      }
-      if (newProfile.preferredInputLang) {
-        languageService.setInputLanguage(newProfile.preferredInputLang);
-      }
-      if (newProfile.brailleSystem) {
-        brailleService.setBrailleSystem(newProfile.brailleSystem);
-      }
-
-      // Log / Sync with Backend API (Dynamically uses laptop IP when accessed from phone)
-      const hostname = window.location.hostname || 'localhost';
-      const apiUrl = import.meta.env.VITE_API_URL && !import.meta.env.VITE_API_URL.includes('localhost')
-        ? import.meta.env.VITE_API_URL
-        : `http://${hostname}:5000`;
-
-      fetch(`${apiUrl}/api/profile`, {
+    try {
+      const res = await apiFetch('/api/profile', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updated)
-      })
-        .then(res => res.json())
-        .then(data => {
-          console.log('[TOUCH Profile Log] Profile saved to MongoDB Atlas:', data);
-        })
-        .catch(err => {
-          console.log('[TOUCH Profile Log] Backend unreachable - Profile saved locally in phone storage:', err.message);
-        });
-
-      return updated;
-    });
+        body: JSON.stringify(updated),
+      });
+      return { success: true, data: res };
+    } catch (err) {
+      console.warn('[TOUCH Profile] Backend unreachable; saved locally:', err.message);
+      return { success: false, localOnly: true, error: err.message };
+    }
   };
 
-  const recordPracticeResult = (result) => {
+  const recordPracticeResult = async (result) => {
     setLastPracticeResult(result);
-    setLearningStats(prev => {
-      const newAccuracy = Math.round((prev.accuracy * prev.practiceSessions + result.accuracy) / (prev.practiceSessions + 1));
+
+    // Optimistic local update
+    setLearningStats((prev) => {
+      const nextSessions = (prev.practiceSessions || 0) + 1;
+      const acc = Math.max(0, Math.min(100, Number(result.accuracy) || 0));
+      const newAccuracy = Math.round(((prev.accuracy || 0) * (prev.practiceSessions || 0) + acc) / nextSessions);
+      const mastered = new Set(prev.masteredChars || []);
+      if (result.isFullyCorrect && result.character) mastered.add(String(result.character));
+      const masteredChars = Array.from(mastered);
+      const completed = new Set(prev.completedLessons || []);
+      if (result.lessonId) completed.add(String(result.lessonId));
+      else if (result.isFullyCorrect && result.character) completed.add(String(result.character));
+
       const updated = {
         ...prev,
-        practiceSessions: prev.practiceSessions + 1,
-        accuracy: newAccuracy
+        charactersLearned: masteredChars.length,
+        practiceSessions: nextSessions,
+        accuracy: newAccuracy,
+        levelProgress: Math.min(100, Math.round((masteredChars.length / 36) * 100)),
+        masteredChars,
+        completedLessons: Array.from(completed),
       };
-      try {
-        localStorage.setItem('touch_learning_stats', JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to save stats to localStorage', e);
+      if (userId) {
+        try {
+          localStorage.setItem(`touch_learning_stats_${userId}`, JSON.stringify(updated));
+        } catch {
+          // ignore
+        }
       }
       return updated;
     });
+
+    try {
+      const data = await apiFetch('/api/learning/practice', {
+        method: 'POST',
+        body: JSON.stringify(result),
+      });
+      if (data?.progress) {
+        setLearningStats((prev) => ({ ...prev, ...data.progress }));
+        if (userId) {
+          localStorage.setItem(`touch_learning_stats_${userId}`, JSON.stringify(data.progress));
+        }
+      }
+    } catch (err) {
+      console.warn('[TOUCH Learning] Practice saved locally; backend sync failed:', err.message);
+    }
+  };
+
+  const markLessonCompleted = async ({ lessonId, character }) => {
+    try {
+      const data = await apiFetch('/api/learning/lesson-complete', {
+        method: 'POST',
+        body: JSON.stringify({ lessonId, character }),
+      });
+      if (data?.progress) {
+        setLearningStats((prev) => ({ ...prev, ...data.progress }));
+        if (userId) {
+          localStorage.setItem(`touch_learning_stats_${userId}`, JSON.stringify(data.progress));
+        }
+      }
+    } catch (err) {
+      console.warn('[TOUCH Learning] Lesson completion sync failed:', err.message);
+    }
+  };
+
+  const registerDevice = async (devicePayload) => {
+    try {
+      const res = await apiFetch('/api/device/register', {
+        method: 'POST',
+        body: JSON.stringify(devicePayload),
+      });
+      return { success: true, device: res.device };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  };
+
+  const saveCommunicationSession = async (sessionPayload) => {
+    try {
+      const res = await apiFetch('/api/communication/sessions', {
+        method: 'POST',
+        body: JSON.stringify(sessionPayload),
+      });
+      if (res?.session) {
+        setCommunicationHistory((prev) => [res.session, ...prev].slice(0, 15));
+      }
+      return { success: true, session: res.session };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
   };
 
   return (
@@ -150,8 +323,13 @@ export const AppProvider = ({ children }) => {
         updateUserProfile,
         learningStats,
         recordPracticeResult,
+        markLessonCompleted,
         deviceState,
-        lastPracticeResult
+        registerDevice,
+        lastPracticeResult,
+        communicationHistory,
+        saveCommunicationSession,
+        backendStatus,
       }}
     >
       {children}

@@ -1,59 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { 
-  BarChart3, 
-  Award, 
-  BookOpen, 
-  Target, 
-  Sparkles, 
-  CheckCircle2, 
-  Clock 
-} from 'lucide-react';
+import fingerBrailleService from '../services/FingerBrailleService';
+import { BarChart3, Award, BookOpen, Target, Sparkles, CheckCircle2, Clock } from 'lucide-react';
 
 const LearningProgressScreen = () => {
-  const { learningStats, userProfile } = useApp();
+  const { learningStats, userProfile, navigateTo } = useApp();
+  const [gridLang, setGridLang] = useState('en');
 
-  const allCharacters = [
-    { char: 'A', status: 'mastered' },
-    { char: 'B', status: 'mastered' },
-    { char: 'C', status: 'mastered' },
-    { char: 'D', status: 'mastered' },
-    { char: 'E', status: 'mastered' },
-    { char: 'F', status: 'mastered' },
-    { char: 'G', status: 'mastered' },
-    { char: 'H', status: 'mastered' },
-    { char: 'I', status: 'mastered' },
-    { char: 'J', status: 'mastered' },
-    { char: 'क', status: 'mastered' },
-    { char: 'म', status: 'mastered' },
-    { char: 'ന', status: 'mastered' },
-    { char: 'പ', status: 'mastered' },
-    { char: 'K', status: 'learning' },
-    { char: 'L', status: 'learning' },
-    { char: 'M', status: 'learning' },
-    { char: 'N', status: 'locked' },
-    { char: 'O', status: 'locked' },
-    { char: 'P', status: 'locked' },
-    { char: 'Q', status: 'locked' },
-    { char: 'R', status: 'locked' },
-    { char: 'S', status: 'locked' },
-    { char: 'T', status: 'locked' }
-  ];
+  const masteredSet = new Set(learningStats.masteredChars || []);
+  const completedSet = new Set(learningStats.completedLessons || []);
+  const curriculum = fingerBrailleService.getLessonsByLanguage(gridLang);
 
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Title */}
       <div className="space-y-1">
         <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
           <BarChart3 className="w-6 h-6 text-emerald-400" />
           <span>Finger Braille Learning Progress</span>
         </h2>
         <p className="text-xs text-slate-400">
-          Tactile learning statistics, accuracy analytics & character mastery grid.
+          Real user activity statistics, accuracy analytics & character mastery synced with the backend.
         </p>
       </div>
 
-      {/* Main Level Progress Bar Card */}
+      {/* Main Level Progress Bar */}
       <div className="bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-xl space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -65,16 +35,15 @@ const LearningProgressScreen = () => {
             </h3>
           </div>
           <span className="text-2xl font-black text-cyan-300 font-mono">
-            {learningStats.levelProgress}%
+            {learningStats.levelProgress || 0}%
           </span>
         </div>
 
-        {/* Visual Progress Bar */}
         <div className="space-y-1">
           <div className="w-full h-4 bg-slate-950 rounded-full border border-slate-800 p-0.5 overflow-hidden">
-            <div 
+            <div
               className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400 transition-all duration-500 shadow-md"
-              style={{ width: `${learningStats.levelProgress}%` }}
+              style={{ width: `${learningStats.levelProgress || 0}%` }}
             />
           </div>
           <div className="flex justify-between text-[10px] text-slate-400 font-mono">
@@ -89,62 +58,113 @@ const LearningProgressScreen = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           <Award className="w-6 h-6 text-cyan-400 mx-auto mb-1" />
-          <div className="text-2xl font-black text-slate-100">{learningStats.charactersLearned}</div>
-          <div className="text-xs text-slate-400 font-medium">Characters Learned</div>
+          <div className="text-2xl font-black text-slate-100">{learningStats.charactersLearned || 0}</div>
+          <div className="text-xs text-slate-400 font-medium">Characters Mastered</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           <BookOpen className="w-6 h-6 text-blue-400 mx-auto mb-1" />
-          <div className="text-2xl font-black text-slate-100">{learningStats.practiceSessions}</div>
-          <div className="text-xs text-slate-400 font-medium">Practice Sessions</div>
+          <div className="text-2xl font-black text-slate-100">{learningStats.practiceSessions || 0}</div>
+          <div className="text-xs text-slate-400 font-medium">Practice Attempts</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           <Target className="w-6 h-6 text-purple-400 mx-auto mb-1" />
-          <div className="text-2xl font-black text-emerald-400">{learningStats.accuracy}%</div>
+          <div className="text-2xl font-black text-emerald-400">{learningStats.accuracy || 0}%</div>
           <div className="text-xs text-slate-400 font-medium">Average Accuracy</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           <Sparkles className="w-6 h-6 text-pink-400 mx-auto mb-1" />
-          <div className="text-2xl font-black text-cyan-300">14</div>
-          <div className="text-xs text-slate-400 font-medium">Characters Mastered</div>
+          <div className="text-2xl font-black text-cyan-300">{(learningStats.completedLessons || []).length}</div>
+          <div className="text-xs text-slate-400 font-medium">Lessons Completed</div>
         </div>
       </div>
 
-      {/* Characters Mastered Grid (A-Z & Bharati) */}
+      {/* Dynamic Character Mastery Grid */}
       <div className="bg-slate-900/60 border border-slate-800 p-5 rounded-3xl shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>Finger Braille Character Mastery Grid</span>
+            <span>Character Mastery Grid</span>
           </h3>
-          <div className="flex items-center gap-3 text-[10px] text-slate-400">
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" /> Mastered</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-400" /> Learning</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-700" /> Locked</span>
+
+          <div className="flex gap-1.5">
+            {[
+              { id: 'en', label: 'EN' },
+              { id: 'hi', label: 'HI' },
+              { id: 'ml', label: 'ML' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setGridLang(tab.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                  gridLang === tab.id ? 'bg-cyan-500 text-slate-950' : 'bg-slate-950 text-slate-400 border border-slate-800'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-          {allCharacters.map((item, idx) => (
-            <div
-              key={idx}
-              className={`p-3 rounded-2xl border text-center transition-all ${
-                item.status === 'mastered'
-                  ? 'bg-emerald-950/60 border-emerald-700 text-emerald-200 font-bold shadow'
-                  : item.status === 'learning'
-                  ? 'bg-cyan-950/60 border-cyan-700 text-cyan-200 font-bold'
-                  : 'bg-slate-950 border-slate-800 text-slate-600 font-normal'
-              }`}
-            >
-              <div className="text-lg font-black">{item.char}</div>
-              <div className="text-[10px] mt-0.5">
-                {item.status === 'mastered' ? '✓' : item.status === 'learning' ? '...' : '🔒'}
-              </div>
-            </div>
-          ))}
+          {curriculum.map((lesson) => {
+            const isMastered = masteredSet.has(lesson.char) || completedSet.has(lesson.id);
+            return (
+              <button
+                key={lesson.id}
+                onClick={() =>
+                  navigateTo('practice_mode', {
+                    targetChar: lesson.char,
+                    targetDots: lesson.dots,
+                    language: gridLang,
+                    lessonId: lesson.id,
+                  })
+                }
+                className={`p-3 rounded-2xl border text-center transition-all cursor-pointer ${
+                  isMastered
+                    ? 'bg-emerald-950/60 border-emerald-700 text-emerald-200 font-bold shadow'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-cyan-500/40'
+                }`}
+              >
+                <div className="text-lg font-black">{lesson.char}</div>
+                <div className="text-[10px] mt-0.5">{isMastered ? '✓ Mastered' : 'Practice'}</div>
+              </button>
+            );
+          })}
         </div>
+      </div>
+
+      {/* Recent Practice Attempts */}
+      <div className="bg-slate-900/60 border border-slate-800 p-5 rounded-3xl space-y-3">
+        <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+          <Clock className="w-4 h-4 text-cyan-400" />
+          <span>Recent Practice Attempts</span>
+        </h3>
+        {(learningStats.recentAttempts || []).length === 0 ? (
+          <p className="text-xs text-slate-400">
+            No practice attempts recorded yet. Try Practice Mode to track your accuracy!
+          </p>
+        ) : (
+          <div className="space-y-2 max-h-56 overflow-y-auto">
+            {learningStats.recentAttempts.slice(0, 10).map((att, idx) => (
+              <div
+                key={idx}
+                className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="font-black text-base text-cyan-300">{att.character}</span>
+                  <span className="text-slate-400 font-mono uppercase">{att.language}</span>
+                  <span className="text-slate-500 text-[10px] font-mono">{att.source}</span>
+                </div>
+                <span className={`font-mono font-bold ${att.isFullyCorrect ? 'text-emerald-400' : 'text-amber-300'}`}>
+                  {att.accuracy}%
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

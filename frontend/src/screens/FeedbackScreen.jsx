@@ -1,37 +1,32 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  ArrowRight, 
-  RotateCcw, 
-  Award, 
-  Target,
-  Sparkles
-} from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Award, MinusCircle } from 'lucide-react';
 
 const FeedbackScreen = () => {
   const { screenParams, lastPracticeResult, navigateTo } = useApp();
 
-  const evalData = screenParams.evaluation || lastPracticeResult || {
-    isFullyCorrect: true,
-    accuracy: 100,
-    generalFeedback: "Excellent! You formed the correct Finger Braille pattern.",
-    fingerFeedback: [
-      { dot: 1, hand: 'Left', finger: 'Index Finger', status: 'correct', message: 'Left Index Finger: Correct (Flexed)' },
-      { dot: 2, hand: 'Left', finger: 'Middle Finger', status: 'correct', message: 'Left Middle Finger: Correct (Relaxed)' },
-      { dot: 3, hand: 'Left', finger: 'Ring Finger', status: 'correct', message: 'Left Ring Finger: Correct (Relaxed)' },
-      { dot: 4, hand: 'Right', finger: 'Index Finger', status: 'correct', message: 'Right Index Finger: Correct (Relaxed)' },
-      { dot: 5, hand: 'Right', finger: 'Middle Finger', status: 'correct', message: 'Right Middle Finger: Correct (Relaxed)' },
-      { dot: 6, hand: 'Right', finger: 'Ring Finger', status: 'correct', message: 'Right Ring Finger: Correct (Relaxed)' }
-    ]
-  };
+  const evalData = screenParams.evaluation || lastPracticeResult;
+  const targetChar = screenParams.targetChar || lastPracticeResult?.character || '-';
 
-  const targetChar = screenParams.targetChar || 'A';
+  if (!evalData) {
+    return (
+      <div className="max-w-2xl mx-auto p-6 text-center space-y-4">
+        <h2 className="text-2xl font-black text-slate-100">No Practice Attempt Recorded Yet</h2>
+        <p className="text-xs text-slate-400">
+          Complete an attempt in Practice Mode to inspect per-finger diagnostic accuracy feedback.
+        </p>
+        <button
+          onClick={() => navigateTo('practice_mode')}
+          className="px-6 py-3 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold text-sm cursor-pointer"
+        >
+          Go to Practice Mode
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
       <div className="space-y-1">
         <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2">
           <CheckCircle2 className="w-6 h-6 text-emerald-400" />
@@ -42,12 +37,13 @@ const FeedbackScreen = () => {
         </p>
       </div>
 
-      {/* Main Score Banner */}
-      <div className={`p-6 rounded-3xl border shadow-2xl space-y-4 text-center ${
-        evalData.isFullyCorrect 
-          ? 'bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/60' 
-          : 'bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 border-rose-500/60'
-      }`}>
+      <div
+        className={`p-6 rounded-3xl border shadow-2xl space-y-4 text-center ${
+          evalData.isFullyCorrect
+            ? 'bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/60'
+            : 'bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 border-rose-500/60'
+        }`}
+      >
         <div className="inline-flex p-3 rounded-2xl bg-slate-950 border border-slate-800">
           {evalData.isFullyCorrect ? (
             <Award className="w-10 h-10 text-emerald-400" />
@@ -64,7 +60,7 @@ const FeedbackScreen = () => {
             {evalData.isFullyCorrect ? 'Perfect Pattern!' : 'Keep Practicing'}
           </h3>
           <p className="text-sm font-semibold text-slate-300 max-w-md mx-auto">
-            {evalData.generalFeedback}
+            {evalData.generalFeedback || `Recorded accuracy: ${evalData.accuracy}%`}
           </p>
         </div>
 
@@ -73,37 +69,41 @@ const FeedbackScreen = () => {
         </div>
       </div>
 
-      {/* Detailed Finger Diagnostic Breakdown Table */}
-      <div className="bg-slate-900/70 border border-slate-800 p-5 rounded-3xl shadow-xl space-y-3">
-        <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-          Anatomical Finger Position Diagnostic Breakdown
-        </h4>
+      {Array.isArray(evalData.fingerFeedback) && (
+        <div className="bg-slate-900/70 border border-slate-800 p-5 rounded-3xl shadow-xl space-y-3">
+          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+            Anatomical Finger Position Diagnostic Breakdown
+          </h4>
 
-        <div className="space-y-2">
-          {evalData.fingerFeedback?.map(item => (
-            <div
-              key={item.dot}
-              className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between ${
-                item.status === 'correct'
-                  ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-200'
-                  : 'bg-rose-950/40 border-rose-800/60 text-rose-200'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {item.status === 'correct' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                ) : (
-                  <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                )}
-                <span>Dot {item.dot}: {item.hand} Hand – {item.finger}</span>
+          <div className="space-y-2">
+            {evalData.fingerFeedback.map((item) => (
+              <div
+                key={item.dot}
+                className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between ${
+                  item.status === 'correct'
+                    ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-200'
+                    : item.status === 'unmapped'
+                    ? 'bg-slate-950 border-slate-800 text-slate-400'
+                    : 'bg-rose-950/40 border-rose-800/60 text-rose-200'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {item.status === 'correct' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : item.status === 'unmapped' ? (
+                    <MinusCircle className="w-4 h-4 text-slate-500 shrink-0" />
+                  ) : (
+                    <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  )}
+                  <span>Dot {item.dot}: {item.hand} Hand – {item.finger}</span>
+                </div>
+                <span className="font-semibold text-right">{item.message}</span>
               </div>
-              <span className="font-semibold">{item.message}</span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Action Buttons */}
       <div className="flex flex-wrap gap-3">
         <button
           onClick={() => navigateTo('practice_mode')}

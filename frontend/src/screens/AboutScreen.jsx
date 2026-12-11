@@ -3,18 +3,18 @@ import { Info, Sparkles, Cpu, Layers, Code2, Heart } from 'lucide-react';
 
 const AboutScreen = () => {
   const TECH_STACK = [
-    { name: 'React Native / React', cat: 'Mobile Frontend App' },
-    { name: 'NodeMCU (ESP8266/32)', cat: 'Hardware Microcontroller' },
-    { name: 'Wi-Fi REST Endpoints', cat: 'Network Layer (No BLE)' },
-    { name: '6 Micro Vibration Motors', cat: 'Tactile Output' },
-    { name: '6 Flex Sensors Array', cat: 'Finger Movement Input' },
-    { name: 'IR Proximity Detector', cat: 'Nearby Person Detection' },
-    { name: 'OpenAI Whisper API', cat: 'Multilingual ASR Speech Engine' },
-    { name: 'Llama 3 / Gemini API', cat: 'AI Contextual Simplification' },
-    { name: 'Bharati Braille Standard', cat: 'Indian Languages Braille' },
-    { name: 'English Braille Code', cat: 'International Braille Standard' },
-    { name: 'Python / FastAPI Backend', cat: 'Modular Microservices' },
-    { name: 'Firebase Sync Engine', cat: 'User Profile & Cloud Sync' }
+    { name: 'React 18 + Vite + Tailwind', cat: 'Responsive Web App' },
+    { name: 'NodeMCU (ESP8266)', cat: 'Hardware Microcontroller' },
+    { name: 'Wi-Fi REST Endpoints', cat: 'Network Layer (HTTP JSON)' },
+    { name: '6 Micro Vibration Motors', cat: 'Tactile Output (MOSFET Driver)' },
+    { name: 'Flex Sensors + MPU6050', cat: 'Finger & Orientation Input' },
+    { name: 'IR Proximity Detector', cat: 'Nearby Proximity Detection' },
+    { name: 'Whisper / Sarvam / Web Speech', cat: 'Multilingual ASR Speech Engine' },
+    { name: 'Gemini / Groq Llama 3 / OpenAI', cat: 'AI Contextual Simplification' },
+    { name: 'Bharati Braille Standard', cat: 'Hindi & Malayalam Braille' },
+    { name: 'English Braille Code', cat: 'Grade 1 Braille Standard' },
+    { name: 'Node.js / Express + MongoDB', cat: 'Backend API & Persistence' },
+    { name: 'Firebase Auth + Local Fallback', cat: 'User Authentication & Isolation' }
   ];
 
   return (

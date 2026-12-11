@@ -1,9 +1,9 @@
 /**
  * LoginScreen.jsx
  * File Location: TOUCH/frontend/src/screens/LoginScreen.jsx
- * 
- * Firebase Authentication screen with Email/Password and Google Sign-In.
- * Toggles between Login and Sign Up modes.
+ *
+ * Authentication screen supporting Firebase Email/Password, Google Sign-In,
+ * and explicit Local Demo / Guest access when Firebase credentials are not configured.
  */
 
 import React, { useState } from 'react';
@@ -20,13 +20,20 @@ import {
   UserPlus,
   AlertCircle,
   Loader2,
-  Hand,
-  ArrowRight
+  Info,
 } from 'lucide-react';
 
 const LoginScreen = () => {
   const { navigateTo } = useApp();
-  const { login, signup, loginWithGoogle, authError, clearError } = useAuth();
+  const {
+    login,
+    signup,
+    loginWithGoogle,
+    loginAsGuest,
+    authError,
+    clearError,
+    isFirebaseConfigured,
+  } = useAuth();
 
   const [isSignUp, setIsSignUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -36,19 +43,17 @@ const LoginScreen = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: ''
+    password: '',
   });
 
   const handleNavigationAfterAuth = (user, isNewUser = false) => {
     const userId = user?.uid || user?.email || 'user';
     const userOnboardedKey = `touch_onboarded_${userId}`;
-    const hasUserOnboarded = localStorage.getItem(userOnboardedKey) || localStorage.getItem('touch_onboarded');
+    const hasUserOnboarded = localStorage.getItem(userOnboardedKey);
 
     if (!hasUserOnboarded || isNewUser) {
-      // First time user login -> Show tutorial (onboarding)
       navigateTo('onboarding');
     } else {
-      // Existing user -> Skip tutorial, go straight to home
       navigateTo('home');
     }
   };
@@ -59,12 +64,9 @@ const LoginScreen = () => {
     clearError();
 
     try {
-      let result;
-      if (isSignUp) {
-        result = await signup(formData.email, formData.password, formData.name);
-      } else {
-        result = await login(formData.email, formData.password);
-      }
+      const result = isSignUp
+        ? await signup(formData.email, formData.password, formData.name)
+        : await login(formData.email, formData.password);
 
       if (result && result.success) {
         handleNavigationAfterAuth(result.user, isSignUp);
@@ -92,6 +94,14 @@ const LoginScreen = () => {
     }
   };
 
+  const handleGuestAccess = async () => {
+    clearError();
+    const result = await loginAsGuest();
+    if (result && result.success) {
+      handleNavigationAfterAuth(result.user);
+    }
+  };
+
   const toggleMode = () => {
     setIsSignUp(!isSignUp);
     clearError();
@@ -99,13 +109,11 @@ const LoginScreen = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col">
-      {/* Background effects */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl" />
         <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-blue-600/5 rounded-full blur-3xl" />
       </div>
 
-      {/* Top bar */}
       <div className="relative z-10 px-4 sm:px-8 py-4">
         <button
           onClick={() => navigateTo('landing')}
@@ -116,20 +124,16 @@ const LoginScreen = () => {
         </button>
       </div>
 
-      {/* Main content */}
       <div className="relative z-10 flex-1 flex items-center justify-center px-4 pb-12">
         <div className="w-full max-w-md space-y-8">
-
-          {/* Branding */}
           <div className="text-center space-y-4">
-            {/* Animated mini braille logo */}
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-tr from-cyan-950 via-slate-900 to-blue-950 border border-cyan-500/30 shadow-2xl shadow-cyan-950/50 mx-auto">
               <div className="grid grid-cols-2 gap-2">
-                {[1,2,3,4,5,6].map(dot => (
+                {[1, 2, 3, 4, 5, 6].map((dot) => (
                   <div
                     key={dot}
                     className={`w-3 h-3 rounded-full transition-all ${
-                      [1,2,4].includes(dot)
+                      [1, 2, 4].includes(dot)
                         ? 'bg-cyan-400 shadow-md shadow-cyan-400/50'
                         : 'bg-slate-700'
                     }`}
@@ -148,9 +152,7 @@ const LoginScreen = () => {
             </div>
           </div>
 
-          {/* Auth Card */}
           <div className="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
-            {/* Title */}
             <div className="text-center">
               <h2 className="text-xl font-bold text-slate-100">
                 {isSignUp ? 'Create Your Account' : 'Welcome Back'}
@@ -160,7 +162,16 @@ const LoginScreen = () => {
               </p>
             </div>
 
-            {/* Google Sign-In */}
+            {!isFirebaseConfigured && (
+              <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-950/50 border border-amber-800/50 text-amber-200 text-xs">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                <span>
+                  <strong>Local Demo Auth Active:</strong> Firebase credentials in{' '}
+                  <code className="font-mono">frontend/.env</code> are placeholders, so accounts are scoped locally and synced to the TOUCH backend by user ID.
+                </span>
+              </div>
+            )}
+
             <button
               onClick={handleGoogleSignIn}
               disabled={googleLoading}
@@ -170,7 +181,6 @@ const LoginScreen = () => {
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <>
-                  {/* Google "G" icon */}
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
@@ -182,14 +192,12 @@ const LoginScreen = () => {
               )}
             </button>
 
-            {/* Divider */}
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-slate-800" />
               <span className="text-xs text-slate-500 font-medium">or continue with email</span>
               <div className="flex-1 h-px bg-slate-800" />
             </div>
 
-            {/* Error message */}
             {authError && (
               <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-950/60 border border-red-800/50 text-red-300 text-xs">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -197,9 +205,7 @@ const LoginScreen = () => {
               </div>
             )}
 
-            {/* Email/Password form */}
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Name (Sign Up only) */}
               {isSignUp && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -210,14 +216,13 @@ const LoginScreen = () => {
                     type="text"
                     required={isSignUp}
                     value={formData.name}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Enter your name"
                     className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 text-sm font-medium placeholder:text-slate-600 transition-all"
                   />
                 </div>
               )}
 
-              {/* Email */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-cyan-400" />
@@ -227,13 +232,12 @@ const LoginScreen = () => {
                   type="email"
                   required
                   value={formData.email}
-                  onChange={e => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="you@example.com"
                   className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 text-sm font-medium placeholder:text-slate-600 transition-all"
                 />
               </div>
 
-              {/* Password */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-cyan-400" />
@@ -244,13 +248,14 @@ const LoginScreen = () => {
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={formData.password}
-                    onChange={e => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     placeholder={isSignUp ? 'Minimum 6 characters' : 'Enter your password'}
                     minLength={isSignUp ? 6 : undefined}
                     className="w-full px-4 py-3 pr-12 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 text-sm font-medium placeholder:text-slate-600 transition-all"
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer p-1"
                   >
@@ -259,7 +264,6 @@ const LoginScreen = () => {
                 </div>
               </div>
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={isLoading}
@@ -276,7 +280,6 @@ const LoginScreen = () => {
               </button>
             </form>
 
-            {/* Toggle Login/Signup & Quick Guest Access */}
             <div className="text-center pt-2 space-y-3">
               <p className="text-xs text-slate-400">
                 {isSignUp ? 'Already have an account?' : "Don't have an account?"}
@@ -292,13 +295,7 @@ const LoginScreen = () => {
               <div className="pt-2 border-t border-slate-900">
                 <button
                   type="button"
-                  onClick={async () => {
-                    clearError();
-                    const result = await login('guest@touch.app', 'guest123');
-                    if (result && result.success) {
-                      handleNavigationAfterAuth(result.user);
-                    }
-                  }}
+                  onClick={handleGuestAccess}
                   className="text-xs text-slate-400 hover:text-cyan-300 font-medium cursor-pointer underline transition-colors"
                 >
                   Continue as Guest / Demo User
@@ -307,7 +304,6 @@ const LoginScreen = () => {
             </div>
           </div>
 
-          {/* Footer */}
           <p className="text-center text-[11px] text-slate-600 font-mono">
             TOUCH – Tactile Output Using Contextual Hand Braille • NodeMCU Wi-Fi System
           </p>

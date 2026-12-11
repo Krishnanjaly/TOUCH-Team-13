@@ -1,90 +1,94 @@
 /**
  * AIMessageService.js
- * 
- * AI-Based Message Processing & Simplification.
- * Formats long, verbose or complex sentences into concise, easily readable messages
- * optimized for deafblind tactile transmission while strictly preserving vital information.
- * Modular layer designed to easily connect to Llama 3, Gemini API, or custom LLM endpoints.
+ *
+ * Calls backend LLM endpoint (/api/ai/simplify) to simplify & translate messages
+ * while strictly preserving critical details (names, numbers, dates, places, warnings).
+ * Never pretends simulated fallback text is a real LLM response.
  */
 
+import { apiFetch } from './apiClient';
+import languageService from './LanguageService';
+
 class AIMessageService {
-  constructor() {
-    this.modelName = "TOUCH-Llama3-8B-TactileSimplified (Local Mock)";
+  async simplifyMessage(originalText, targetLanguage = 'en', options = {}) {
+    const {
+      sourceLanguage = 'auto',
+      provider = 'auto',
+      allowDemoFallback = false,
+    } = options;
+
+    if (!originalText || !originalText.trim()) {
+      return {
+        original: '',
+        simplified: '',
+        detectedLanguage: 'en',
+        targetLanguage,
+        meaningPreserved: true,
+        isSimulated: false,
+      };
+    }
+
+    const detectedSource = sourceLanguage === 'auto'
+      ? languageService.detectLanguage(originalText)
+      : sourceLanguage;
+
+    try {
+      const data = await apiFetch('/api/ai/simplify', {
+        method: 'POST',
+        body: JSON.stringify({
+          text: originalText.trim(),
+          targetLanguage,
+          sourceLanguage: detectedSource,
+          provider,
+        }),
+      });
+
+      return {
+        original: data.original || originalText.trim(),
+        simplified: data.simplified,
+        detectedLanguage: data.detectedLanguage || detectedSource,
+        targetLanguage: data.targetLanguage || targetLanguage,
+        meaningPreserved: data.meaningPreserved !== false,
+        modelUsed: data.modelUsed,
+        provider: data.provider,
+        compressionRatio: data.compressionRatio,
+        isSimulated: false,
+      };
+    } catch (err) {
+      if (allowDemoFallback && (err.code === 'AI_PROVIDER_NOT_CONFIGURED' || err.name === 'TypeError')) {
+        return this._buildExplicitDemoSimplification(originalText.trim(), targetLanguage, detectedSource);
+      }
+      throw err;
+    }
   }
 
-  async simplifyMessage(originalText, targetLanguage = "en") {
-    // Simulate AI inference latency
-    await new Promise(resolve => setTimeout(resolve, 800));
+  _buildExplicitDemoSimplification(originalText, targetLanguage, detectedSource) {
+    let simplified = originalText
+      .replace(/due to the fact that/gi, 'because')
+      .replace(/due to continuous/gi, 'because of')
+      .replace(/scheduled to be conducted/gi, 'scheduled')
+      .replace(/in order to/gi, 'to')
+      .replace(/until further notice/gi, 'until a new date is announced')
+      .replace(/\s+/g, ' ')
+      .trim();
 
-    if (!originalText || originalText.trim() === '') {
-      return { original: '', simplified: '', meaningPreserved: true };
+    if (targetLanguage === 'hi' && !/[\u0900-\u097F]/.test(simplified)) {
+      simplified = `[Demo Fallback - Real LLM unconfigured] ${simplified}`;
+    } else if (targetLanguage === 'ml' && !/[\u0D00-\u0D7F]/.test(simplified)) {
+      simplified = `[Demo Fallback - Real LLM unconfigured] ${simplified}`;
     }
 
-    let simplified = originalText;
-
-    // Pattern-based rules + multilingual detection for demo
-    const lower = originalText.toLowerCase();
-    
-    // Check for rain / exam postponement keywords across languages (EN, HI, ML, ES, FR, TA, AR)
-    if (
-      lower.includes("rain") || lower.includes("rainy") || lower.includes("മഴ") || lower.includes("बारिश") ||
-      lower.includes("lluvias") || lower.includes("pluies") || lower.includes("மழை") || lower.includes("الأمطار")
-    ) {
-      if (targetLanguage === 'hi') {
-        simplified = "कल की परीक्षा बारिश के कारण स्थगित।";
-      } else if (targetLanguage === 'ml') {
-        simplified = "മഴ കാരണം നാളത്തെ പരീക്ഷ മാറ്റി.";
-      } else {
-        simplified = "Tomorrow's exam is postponed due to heavy rain.";
-      }
-    } 
-    // Train / Gate announcements
-    else if (
-      lower.includes("train") || lower.includes("gate") || lower.includes("ട്രെയിൻ") || lower.includes("ट्रेन") ||
-      lower.includes("tren") || lower.includes("கெய்ட்")
-    ) {
-      if (targetLanguage === 'hi') {
-        simplified = "गेट नंबर चार पर ट्रेन की घोषणा तक प्रतीक्षा करें।";
-      } else if (targetLanguage === 'ml') {
-        simplified = "ഗേറ്റ് നാലിൽ കാത്തിരിക്കുക.";
-      } else {
-        simplified = "Wait near Gate 4 for train announcement.";
-      }
-    } 
-    // Doctor / Room announcements
-    else if (
-      lower.includes("doctor") || lower.includes("room") || lower.includes("ഡോക്ടർ") || lower.includes("डॉक्टर") ||
-      lower.includes("médecin") || lower.includes("médico")
-    ) {
-      if (targetLanguage === 'hi') {
-        simplified = "डॉक्टर 10 मिनट में रूम 3 में मिलेंगे।";
-      } else if (targetLanguage === 'ml') {
-        simplified = "10 മിനിറ്റിൽ ഡോക്ടർ റൂം 3-ൽ എത്തും.";
-      } else {
-        simplified = "Doctor available in Room 3 in 10 minutes.";
-      }
-    } 
-    else {
-      // General translation / simplification fallback
-      if (targetLanguage === 'hi') {
-        simplified = "संदेश सरलीकृत: " + originalText;
-      } else if (targetLanguage === 'ml') {
-        simplified = "ലളിതമാക്കിയ സന്ദേശം: " + originalText;
-      } else {
-        simplified = originalText
-          .replace(/due to the fact that/gi, "because")
-          .replace(/in order to/gi, "to")
-          .replace(/scheduled for tomorrow morning/gi, "tomorrow")
-          .replace(/has been postponed/gi, "postponed");
-      }
-    }
-
+    const ratio = Math.round((1 - simplified.length / originalText.length) * 100);
     return {
       original: originalText,
-      simplified: simplified,
+      simplified,
+      detectedLanguage: detectedSource,
+      targetLanguage,
       meaningPreserved: true,
-      modelUsed: this.modelName,
-      compressionRatio: `${Math.round((1 - simplified.length / originalText.length) * 100)}% reduced`
+      modelUsed: 'Demo Rule-Based Fallback (Configure LLM API key in backend/.env)',
+      provider: 'demo-fallback',
+      compressionRatio: ratio >= 0 ? `${ratio}% reduced` : `${Math.abs(ratio)}% expanded`,
+      isSimulated: true,
     };
   }
 }
