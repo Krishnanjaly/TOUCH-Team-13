@@ -1,26 +1,27 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { 
-  Home, 
-  Radio, 
-  GraduationCap, 
-  Settings, 
-  X, 
-  Wifi, 
-  Mic, 
-  FileText, 
-  Sparkles, 
-  Binary, 
-  BookOpen, 
-  CheckCircle2, 
-  BarChart3, 
-  Globe, 
-  Cpu, 
-  User, 
-  HelpCircle, 
+import {
+  Home,
+  Radio,
+  GraduationCap,
+  Settings,
+  X,
+  Wifi,
+  Mic,
+  FileText,
+  Sparkles,
+  Binary,
+  BookOpen,
+  CheckCircle2,
+  BarChart3,
+  Globe,
+  Cpu,
+  User,
+  HelpCircle,
   Info,
   ChevronRight,
-  Layers
+  Layers,
+  Clock
 } from 'lucide-react';
 
 const NAVIGATION_ITEMS = [
@@ -136,14 +137,14 @@ const Navigation = ({ isOpen, onClose, showDock = true }) => {
 
       {/* Floating App Dock Navigation Bar */}
       {showDock && (
-      <nav className="fixed bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-md w-full glass-nav rounded-2xl sm:rounded-full border border-slate-800/80 p-1.5 shadow-2xl shadow-cyan-950/60">
+      <nav className="fixed bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-md w-auto sm:w-full glass-nav rounded-2xl sm:rounded-full border border-slate-800/80 p-1.5 shadow-2xl shadow-cyan-950/60">
         <div className="flex items-center justify-around">
           {[
             { id: 'home', label: 'Home', icon: Home },
-            { id: 'communication', label: 'Comm', icon: Radio },
-            { id: 'finger_braille_training', label: 'Training', icon: GraduationCap },
-            { id: 'glove_connection', label: 'Glove', icon: Wifi },
-            { id: 'profile', label: 'Profile', icon: User }
+            { id: 'communication', label: 'Speak', icon: Mic },
+            { id: 'finger_braille_training', label: 'Learn', icon: BookOpen },
+            { id: 'learning_progress', label: 'History', icon: Clock },
+            { id: 'profile', label: 'Settings', icon: Settings }
           ].map(item => {
             const Icon = item.icon;
             const isActive = currentScreen === item.id;

@@ -1,236 +1,276 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { ConnectionStatusBadge } from '../components/StatusBadge';
-import { 
-  Radio, 
-  GraduationCap, 
-  BookOpen, 
-  Cpu, 
-  Globe, 
-  Binary, 
-  Award, 
-  Target, 
-  Activity, 
-  Sparkles,
+import esp32Service from '../services/ESP32Service';
+import { SUPPORTED_OUTPUT_LANGUAGES } from '../services/LanguageService';
+import {
+  Mic,
+  BookOpen,
+  Cpu,
+  Clock,
+  Wifi,
+  WifiOff,
+  Globe,
+  RefreshCw,
   ChevronRight,
-  Wifi
+  Check,
+  AlertCircle,
 } from 'lucide-react';
-import { SUPPORTED_OUTPUT_LANGUAGES, INPUT_OPTIONS } from '../services/LanguageService';
 
 const HomeScreen = () => {
-  const { userProfile, deviceState, learningStats, navigateTo } = useApp();
+  const {
+    userProfile,
+    updateUserProfile,
+    deviceState,
+    demoMode,
+    registerDevice,
+    navigateTo,
+    communicationHistory,
+  } = useApp();
 
-  const activeInputLangObj = INPUT_OPTIONS.find(l => l.code === userProfile.preferredInputLang) || { name: 'Any Language (Auto Detect)', flag: '✨' };
-  const activeOutputLangObj = SUPPORTED_OUTPUT_LANGUAGES.find(l => l.code === userProfile.preferredOutputLang) || { name: 'Malayalam', flag: '🌴' };
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [connectError, setConnectError] = useState(null);
+
+  const selectedOutputLang = userProfile.preferredOutputLang || 'ml';
+
+  const handleConnectGlove = async () => {
+    setIsConnecting(true);
+    setConnectError(null);
+    const res = await esp32Service.connect();
+    setIsConnecting(false);
+    if (!res.success) {
+      setConnectError(res.error || 'Could not reach ESP32 glove.');
+    }
+    await registerDevice({
+      ipAddress: deviceState.ipAddress,
+      mode: demoMode ? 'demo' : 'hardware',
+      connected: Boolean(res.success),
+    });
+  };
+
+  const handleSelectOutputLanguage = async (langCode) => {
+    await updateUserProfile({
+      preferredOutputLang: langCode,
+      brailleSystem: langCode === 'en' ? 'english' : 'bharati',
+    });
+  };
+
+  const FEATURE_CARDS = [
+    {
+      id: 'communication',
+      title: 'Speak to Glove',
+      subtitle: 'Voice to Braille',
+      icon: Mic,
+      cardClass:
+        'from-cyan-950/90 via-slate-900 to-slate-950 border-cyan-500/40 hover:border-cyan-400',
+      iconWrapClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+      titleHoverClass: 'group-hover:text-cyan-300',
+    },
+    {
+      id: 'finger_braille_training',
+      title: 'Training Mode',
+      subtitle: 'Learn & Practice',
+      icon: BookOpen,
+      cardClass:
+        'from-blue-950/90 via-slate-900 to-slate-950 border-blue-500/40 hover:border-blue-400',
+      iconWrapClass: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+      titleHoverClass: 'group-hover:text-blue-300',
+    },
+    {
+      id: 'glove_connection',
+      title: 'Connect Glove',
+      subtitle: 'ESP32 Wi-Fi Setup',
+      icon: Cpu,
+      cardClass:
+        'from-emerald-950/90 via-slate-900 to-slate-950 border-emerald-500/40 hover:border-emerald-400',
+      iconWrapClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+      titleHoverClass: 'group-hover:text-emerald-300',
+    },
+    {
+      id: 'learning_progress',
+      title: 'History',
+      subtitle: `${communicationHistory?.length || 0} Recent Logs`,
+      icon: Clock,
+      cardClass:
+        'from-purple-950/90 via-slate-900 to-slate-950 border-purple-500/40 hover:border-purple-400',
+      iconWrapClass: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+      titleHoverClass: 'group-hover:text-purple-300',
+    },
+  ];
+
+  // Reorder selector cleanly as English, Hindi, Malayalam
+  const orderedLanguages = ['en', 'hi', 'ml']
+    .map((code) => SUPPORTED_OUTPUT_LANGUAGES.find((l) => l.code === code))
+    .filter(Boolean);
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Welcome Banner & Connection Badge */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 p-5 rounded-3xl shadow-2xl backdrop-blur-md">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-              TOUCH Assistive System
-            </span>
-            <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-mono">
-              ESP32 Wi-Fi
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-100">
-            Welcome, {userProfile.name}
-          </h1>
-          <p className="text-xs text-slate-400">
-            Tactile Output Using Contextual Hand Braille • Active Mode: Deafblind Communication
-          </p>
-        </div>
+    <div className="w-full max-w-md mx-auto px-3 py-2 space-y-4">
+      {/* 2. Welcome Section */}
+      <section className="px-1 pt-1 space-y-1">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-100 leading-snug">
+          Hello,{' '}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-300">
+            Welcome to TOUCH!
+          </span>
+        </h1>
+        <p className="text-xs text-slate-400 font-medium">
+          Communication beyond words.
+        </p>
+      </section>
 
-        <div className="flex flex-col items-start md:items-end gap-2">
-          <ConnectionStatusBadge
-            connected={deviceState.connected}
-            ipAddress={deviceState.ipAddress}
-            demoMode={deviceState.demoMode}
-          />
+      {/* 3. Smart Glove Status Card */}
+      <section className="rounded-3xl bg-slate-900/80 border border-slate-800 p-4 shadow-xl backdrop-blur-md space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center border shrink-0 ${
+                deviceState.connected
+                  ? 'bg-emerald-950/80 border-emerald-700/60 text-emerald-400'
+                  : 'bg-rose-950/80 border-rose-700/60 text-rose-400'
+              }`}
+            >
+              {deviceState.connected ? (
+                <Wifi className="w-5 h-5" />
+              ) : (
+                <WifiOff className="w-5 h-5" />
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-slate-100 truncate">
+                  Smart Glove
+                </span>
+                <span
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                    demoMode
+                      ? 'bg-amber-950/70 border-amber-700/60 text-amber-300'
+                      : 'bg-cyan-950/70 border-cyan-700/60 text-cyan-300'
+                  }`}
+                >
+                  {demoMode ? 'Demo' : 'ESP32'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs mt-0.5">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    deviceState.connected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+                  }`}
+                />
+                <span
+                  className={`font-semibold truncate ${
+                    deviceState.connected ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {deviceState.connected
+                    ? `Connected • ${deviceState.ipAddress}`
+                    : `Disconnected • ${deviceState.ipAddress}`}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <button
-            onClick={() => navigateTo('glove_connection')}
-            className="text-xs font-semibold text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"
+            type="button"
+            onClick={handleConnectGlove}
+            disabled={isConnecting}
+            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
           >
-            <Wifi className="w-3.5 h-3.5" />
-            <span>Manage Connection ({deviceState.ipAddress})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 4 Main Action Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* COMMUNICATION CARD */}
-        <button
-          onClick={() => navigateTo('communication')}
-          className="p-5 rounded-3xl bg-gradient-to-br from-cyan-950/90 via-slate-900 to-slate-950 border border-cyan-500/40 hover:border-cyan-400 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-950/50 group cursor-pointer relative overflow-hidden"
-        >
-          <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all" />
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 rounded-2xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              <Radio className="w-7 h-7 animate-pulse" />
-            </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950 border border-cyan-800 px-2.5 py-1 rounded-full flex items-center gap-1">
-              Primary Flow <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-          <h3 className="text-xl font-bold text-slate-100 group-hover:text-cyan-300 transition-colors">
-            COMMUNICATION
-          </h3>
-          <p className="text-xs text-slate-400 mt-1">
-            "Start receiving speech" • Auto mic capture, AI simplification, and ESP32 6-motor Braille output.
-          </p>
-        </button>
-
-        {/* TRAINING CARD */}
-        <button
-          onClick={() => navigateTo('finger_braille_training')}
-          className="p-5 rounded-3xl bg-gradient-to-br from-blue-950/90 via-slate-900 to-slate-950 border border-blue-500/40 hover:border-blue-400 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-blue-950/50 group cursor-pointer relative overflow-hidden"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 rounded-2xl bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              <GraduationCap className="w-7 h-7" />
-            </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400 bg-blue-950 border border-blue-800 px-2.5 py-1 rounded-full flex items-center gap-1">
-              Learn <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-          <h3 className="text-xl font-bold text-slate-100 group-hover:text-blue-300 transition-colors">
-            TRAINING
-          </h3>
-          <p className="text-xs text-slate-400 mt-1">
-            "Learn Finger Braille" • Character by character guide with dot configuration visuals.
-          </p>
-        </button>
-
-        {/* PRACTICE CARD */}
-        <button
-          onClick={() => navigateTo('practice_mode')}
-          className="p-5 rounded-3xl bg-gradient-to-br from-purple-950/90 via-slate-900 to-slate-950 border border-purple-500/40 hover:border-purple-400 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-purple-950/50 group cursor-pointer relative overflow-hidden"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              <BookOpen className="w-7 h-7" />
-            </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400 bg-purple-950 border border-purple-800 px-2.5 py-1 rounded-full flex items-center gap-1">
-              Interactive <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-          <h3 className="text-xl font-bold text-slate-100 group-hover:text-purple-300 transition-colors">
-            PRACTICE
-          </h3>
-          <p className="text-xs text-slate-400 mt-1">
-            "Practise Braille patterns" • Flex sensor finger movement detection with immediate feedback.
-          </p>
-        </button>
-
-        {/* DEVICE CARD */}
-        <button
-          onClick={() => navigateTo('device_settings')}
-          className="p-5 rounded-3xl bg-gradient-to-br from-emerald-950/90 via-slate-900 to-slate-950 border border-emerald-500/40 hover:border-emerald-400 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-950/50 group cursor-pointer relative overflow-hidden"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              <Cpu className="w-7 h-7" />
-            </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950 border border-emerald-800 px-2.5 py-1 rounded-full flex items-center gap-1">
-              Diagnostics <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-          <h3 className="text-xl font-bold text-slate-100 group-hover:text-emerald-300 transition-colors">
-            DEVICE
-          </h3>
-          <p className="text-xs text-slate-400 mt-1">
-            "Manage TOUCH Glove" • Test 6 vibration motors, flex sensors, IR detection, and ESP32 Wi-Fi status.
-          </p>
-        </button>
-      </div>
-
-      {/* Selected System Configuration Banner */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-5 shadow-xl">
-        <div className="flex items-center justify-between mb-4 border-b border-slate-800/80 pb-3">
-          <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-            <Globe className="w-4 h-4 text-cyan-400" />
-            <span>Active System Configuration</span>
-          </h3>
-          <button
-            onClick={() => navigateTo('language_settings')}
-            className="text-xs text-cyan-400 hover:underline font-medium cursor-pointer"
-          >
-            Change Settings
+            {isConnecting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+            <span>{deviceState.connected ? 'Reconnect' : 'Connect'}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 font-medium mb-1">Input Language</div>
-            <div className="font-bold text-slate-100 flex items-center gap-1.5 text-sm">
-              <span>{activeInputLangObj.flag}</span>
-              <span>{activeInputLangObj.name}</span>
-            </div>
+        {(deviceState.batteryLevel !== null && deviceState.batteryLevel !== undefined) || connectError ? (
+          <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+            {connectError ? (
+              <span className="text-rose-300 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{connectError}</span>
+              </span>
+            ) : (
+              <span className="font-mono">
+                Signal: {deviceState.signalStrength ?? 'N/A'} dBm • Battery: {deviceState.batteryLevel}%
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => navigateTo('glove_connection')}
+              className="text-cyan-400 font-semibold flex items-center gap-0.5 shrink-0 cursor-pointer"
+            >
+              <span>Details</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
+        ) : null}
+      </section>
 
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 font-medium mb-1">Output Language & Braille</div>
-            <div className="font-bold text-slate-100 flex items-center gap-1.5 text-sm">
-              <span>{activeOutputLangObj.flag}</span>
-              <span>{activeOutputLangObj.name} – {userProfile.brailleSystem === 'bharati' ? 'Bharati Braille' : 'English Braille'}</span>
-            </div>
-          </div>
+      {/* 4. Four Feature Cards in a 2-Column Grid */}
+      <section className="grid grid-cols-2 gap-3">
+        {FEATURE_CARDS.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => navigateTo(card.id)}
+              className={`p-4 rounded-3xl bg-gradient-to-br ${card.cardClass} border text-left transition-all duration-200 active:scale-[0.97] group cursor-pointer flex flex-col justify-between min-h-[128px] shadow-lg`}
+            >
+              <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center ${card.iconWrapClass}`}>
+                <Icon className="w-5 h-5" />
+              </div>
 
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 font-medium mb-1">Glove Hardware Status</div>
-            <div className="font-bold text-emerald-400 flex items-center gap-1.5 text-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{deviceState.connected ? 'Connected (ESP32 Wi-Fi)' : 'Disconnected'}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+              <div className="mt-3">
+                <h2 className={`text-sm font-bold text-slate-100 transition-colors ${card.titleHoverClass}`}>
+                  {card.title}
+                </h2>
+                <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                  {card.subtitle}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </section>
 
-      {/* Quick Statistics Bar */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+      {/* 5. Output Language Selector */}
+      <section className="rounded-3xl bg-slate-900/70 border border-slate-800 p-4 shadow-xl space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-            <Activity className="w-4 h-4 text-indigo-400" />
-            <span>Finger Braille Learning Quick Statistics</span>
-          </h3>
-          <button
-            onClick={() => navigateTo('learning_progress')}
-            className="text-xs text-indigo-400 hover:underline font-medium cursor-pointer"
-          >
-            View Detailed Progress
-          </button>
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-cyan-400" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+              Output Language
+            </span>
+          </div>
+          <span className="text-[10px] font-mono text-slate-400">
+            {selectedOutputLang === 'en' ? 'English Braille' : 'Bharati Braille'}
+          </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-center">
-            <Award className="w-5 h-5 text-cyan-400 mx-auto mb-1" />
-            <div className="text-xl font-black text-slate-100">{learningStats.charactersLearned}</div>
-            <div className="text-[11px] text-slate-400 font-medium mt-0.5">Characters Learned</div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-center">
-            <BookOpen className="w-5 h-5 text-blue-400 mx-auto mb-1" />
-            <div className="text-xl font-black text-slate-100">{learningStats.practiceSessions}</div>
-            <div className="text-[11px] text-slate-400 font-medium mt-0.5">Practice Sessions</div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-center">
-            <Target className="w-5 h-5 text-purple-400 mx-auto mb-1" />
-            <div className="text-xl font-black text-emerald-400">{learningStats.accuracy}%</div>
-            <div className="text-[11px] text-slate-400 font-medium mt-0.5">Average Accuracy</div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-center">
-            <Sparkles className="w-5 h-5 text-pink-400 mx-auto mb-1" />
-            <div className="text-sm font-black text-cyan-300 uppercase mt-1">{userProfile.learningLevel}</div>
-            <div className="text-[11px] text-slate-400 font-medium mt-0.5">Current Level</div>
-          </div>
+        <div className="grid grid-cols-3 gap-2">
+          {orderedLanguages.map((lang) => {
+            const isSelected = selectedOutputLang === lang.code;
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                onClick={() => handleSelectOutputLanguage(lang.code)}
+                className={`py-2.5 px-2 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-0.5 ${
+                  isSelected
+                    ? 'bg-gradient-to-r from-cyan-500/20 to-blue-600/20 border-cyan-400 text-cyan-200 ring-1 ring-cyan-400/40 shadow'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                }`}
+              >
+                <div className="flex items-center gap-1 text-xs font-bold">
+                  <span>{lang.name}</span>
+                  {isSelected && <Check className="w-3 h-3 text-cyan-400" />}
+                </div>
+                <span className="text-[10px] text-slate-400">{lang.nativeName}</span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };
