@@ -147,7 +147,10 @@ const Navigation = ({ isOpen, onClose, showDock = true }) => {
             { id: 'profile', label: 'Settings', icon: Settings }
           ].map(item => {
             const Icon = item.icon;
-            const isActive = currentScreen === item.id;
+            const isActive =
+              currentScreen === item.id ||
+              (item.id === 'finger_braille_training' &&
+                ['practice_mode', 'passive_learning', 'feedback'].includes(currentScreen));
             return (
               <button
                 key={item.id}

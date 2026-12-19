@@ -9,6 +9,19 @@ import {
   loadSavedOutputLanguage,
   saveOutputLanguage,
 } from '../frontend/src/utils/outputLanguageStorage.js';
+import {
+  mapRawReadingsToTenFingers,
+  filterSensorSamples,
+  normalizeTenFingers,
+  detectSensorPolarity,
+  compareExpectedVsActualFingers,
+  buildIndividualFingerFeedback,
+  recognizeGestureFromFrames,
+} from '../frontend/src/services/GestureRecognitionService.js';
+import {
+  SUPPLIED_ALPHABET_CHART_CHARS,
+  getDefaultTemplatesForLanguage,
+} from '../frontend/src/data/gestureTemplates.js';
 
 test('LanguageService detects EN, HI, ML and restricts output languages', () => {
   assert.equal(languageService.detectLanguage('Heavy rain tomorrow'), 'en');
@@ -100,5 +113,122 @@ test('Global output language preference persists and reloads via localStorage', 
   // Invalid language code should not overwrite stored preference
   assert.equal(saveOutputLanguage('fr', mockStorage), null);
   assert.equal(loadSavedOutputLanguage(mockStorage), 'en');
+});
+
+test('GestureTemplateLibrary provides 30 supplied chart characters marked unverified until calibrated', () => {
+  assert.equal(SUPPLIED_ALPHABET_CHART_CHARS.length, 30);
+  const templates = getDefaultTemplatesForLanguage('en');
+  assert.equal(templates.length, 30);
+  assert.equal(templates.find((t) => t.character === 'A').gestureType, 'static');
+  assert.equal(templates.find((t) => t.character === 'J').gestureType, 'dynamic');
+  assert.equal(templates.find((t) => t.character === 'Z').gestureType, 'dynamic');
+  assert.equal(templates[0].verified, false);
+  assert.equal(templates[0].calibrationRequired, true);
+  assert.equal(templates[0].fingerPositions.left.index.minBend, null);
+});
+
+test('GestureRecognitionService handles reversed polarity, per-finger feedback, static/dynamic validation, and unverified template safety', () => {
+  // 1. 6-channel firmware maps to Left/Right Index, Middle, Ring; Thumb & Little stay null
+  const tenFromSix = mapRawReadingsToTenFingers([3200, 500, 500, 3100, 450, 480]);
+  assert.equal(tenFromSix.length, 10);
+  assert.equal(tenFromSix[0], null);
+  assert.equal(tenFromSix[1], 3200);
+  assert.equal(tenFromSix[9], null);
+
+  // 2. Reversed sensor polarity calibration (bending decreases raw ADC value)
+  assert.equal(detectSensorPolarity(3500, 500), 'inverted');
+  assert.equal(detectSensorPolarity(500, 3500), 'normal');
+  const invertedCal = {
+    isCalibrated: true,
+    straightRaw: [null, 3500, 3500, 3500, null, null, 3500, 3500, 3500, null],
+    bentRaw: [null, 500, 500, 500, null, null, 500, 500, 500, null],
+    mpuBias: { gx: 0, gy: 0, gz: 0 },
+  };
+  const invNorm = normalizeTenFingers(mapRawReadingsToTenFingers([800, 3500, 3500, 3500, 3500, 3500]), invertedCal);
+  assert.equal(invNorm[1], 90);
+  assert.equal(invNorm[2], 0);
+
+  // 3. Unverified template refuses to fabricate recognition match score
+  const defaultTemplates = getDefaultTemplatesForLanguage('en');
+  const unverifiedTemplate = defaultTemplates[0];
+  const unverifiedRes = recognizeGestureFromFrames({
+    sampleFrames: [{ tenRaw: mapRawReadingsToTenFingers([3200, 500, 500, 500, 500, 500]), mpu: { available: false }, timestamp: 100 }],
+    calibration: {
+      isCalibrated: true,
+      straightRaw: [null, 500, 500, 500, null, null, 500, 500, 500, null],
+      bentRaw: [null, 3500, 3500, 3500, null, null, 3500, 3500, 3500, null],
+      mpuBias: { gx: 0, gy: 0, gz: 0 },
+    },
+    template: unverifiedTemplate,
+    allTemplates: defaultTemplates,
+  });
+  assert.equal(unverifiedRes.status, 'low_confidence');
+  assert.equal(unverifiedRes.matchScore, null);
+
+  // 4. Verified template per-finger comparison and specific finger correction feedback
+  const verifiedA = {
+    ...unverifiedTemplate,
+    verified: true,
+    calibrationRequired: false,
+    tolerance: 12,
+    fingerPositions: {
+      left: {
+        thumb: { state: 'not_required', minBend: null, maxBend: null },
+        index: { state: 'fully_bent', minBend: 75, maxBend: 100 },
+        middle: { state: 'fully_extended', minBend: 0, maxBend: 20 },
+        ring: { state: 'fully_extended', minBend: 0, maxBend: 20 },
+        little: { state: 'not_required', minBend: null, maxBend: null },
+      },
+      right: {
+        thumb: { state: 'not_required', minBend: null, maxBend: null },
+        index: { state: 'fully_extended', minBend: 0, maxBend: 20 },
+        middle: { state: 'fully_extended', minBend: 0, maxBend: 20 },
+        ring: { state: 'fully_extended', minBend: 0, maxBend: 20 },
+        little: { state: 'not_required', minBend: null, maxBend: null },
+      },
+    },
+  };
+
+  const normalCal = {
+    isCalibrated: true,
+    straightRaw: [null, 500, 500, 500, null, null, 500, 500, 500, null],
+    bentRaw: [null, 3500, 3500, 3500, null, null, 3500, 3500, 3500, null],
+    mpuBias: { gx: 0, gy: 0, gz: 0 },
+  };
+
+  const wrongMiddleRes = recognizeGestureFromFrames({
+    sampleFrames: [
+      { tenRaw: mapRawReadingsToTenFingers([3200, 3100, 500, 500, 500, 500]), mpu: { available: true, accel: { x: 0, y: 0, z: 9.8 }, gyro: { x: 0, y: 0, z: 0 } }, timestamp: 100 },
+      { tenRaw: mapRawReadingsToTenFingers([3200, 3100, 500, 500, 500, 500]), mpu: { available: true, accel: { x: 0, y: 0, z: 9.8 }, gyro: { x: 0, y: 0, z: 0 } }, timestamp: 250 },
+    ],
+    calibration: normalCal,
+    template: verifiedA,
+    allTemplates: [verifiedA],
+  });
+  assert.equal(wrongMiddleRes.status, 'incorrect');
+  assert.equal(wrongMiddleRes.comparisons[2].status, 'TOO BENT');
+  assert.match(wrongMiddleRes.feedback.headline, /Straighten your left middle finger/i);
+
+  const exactRes = recognizeGestureFromFrames({
+    sampleFrames: [
+      { tenRaw: mapRawReadingsToTenFingers([3200, 500, 500, 500, 500, 500]), mpu: { available: true, accel: { x: 0, y: 0, z: 9.8 }, gyro: { x: 0, y: 0, z: 0 } }, timestamp: 100 },
+      { tenRaw: mapRawReadingsToTenFingers([3200, 500, 500, 500, 500, 500]), mpu: { available: true, accel: { x: 0, y: 0, z: 9.8 }, gyro: { x: 0, y: 0, z: 0 } }, timestamp: 250 },
+    ],
+    calibration: normalCal,
+    template: verifiedA,
+    allTemplates: [verifiedA],
+  });
+  assert.equal(exactRes.status, 'correct');
+  assert.equal(exactRes.detectedChar, 'A');
+  assert.ok(exactRes.matchScore >= 80);
+
+  // 5. Waiting state feedback when no sensor readings received
+  const noDataFeedback = buildIndividualFingerFeedback({
+    comparisons: compareExpectedVsActualFingers(verifiedA, Array(10).fill(null)),
+    template: verifiedA,
+    calibration: normalCal,
+    hasSensorData: false,
+  });
+  assert.equal(noDataFeedback.headline, 'Waiting for sensor readings.');
 });
 
